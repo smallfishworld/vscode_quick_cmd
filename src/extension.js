@@ -186,7 +186,6 @@ function activate(context) {
     }
   });
   register('quickCmd.addCommand', async (node) => {
-    node = node || selectedNode;
     const scope = node?.scope || globalScope();
     if (!scope) {
       return;
@@ -199,9 +198,10 @@ function activate(context) {
     if (['group', 'command'].includes(node?.kind)) {
       groupId = node.groupId;
     }
-    if (!groupId && editor.selection?.scopeId === scope.id) {
-      groupId = editor.selection.groupId;
+    if (!groupId && editor.selection?.scopeId === scope.id && !editor.selection.commandId) {
+      groupId = editor.session?.groupId ?? editor.selection.groupId;
     }
+    if (!groupId && selectedNode?.kind === 'group') groupId = selectedNode.groupId;
     if (!groupId || !config.groups.some((group) => group.id === groupId)) {
       groupId = config.groups[0]?.id;
     }

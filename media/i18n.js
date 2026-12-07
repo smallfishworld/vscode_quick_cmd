@@ -2,6 +2,13 @@
   'use strict';
   let chinese = false;
   const messages = {
+    'Not yet created': '尚未创建',
+    'Save and close': '保存并关闭',
+    'Close editor': '关闭编辑',
+    'Move on save': '保存后移动',
+    'Change icon': '更换图标',
+    'Go to wide editor': '转到宽编辑器',
+    'Command saved, but could not be sent: {0}': '命令已保存，但未能发送：{0}',
     'New group': '新建分组',
     'No commands yet. Create a group to get started.': '还没有命令，先新建一个分组。',
     'Command actions': '命令操作',

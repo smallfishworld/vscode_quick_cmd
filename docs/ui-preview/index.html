@@ -92,6 +92,7 @@
     </style>
   </head>
   <body>
+
     <h1>Quick Cmd — UI 视觉稿</h1>
     <p class="lede">
       基线 v0.9.0 · 视图<strong>主体</strong>由扩展自身的
@@ -120,14 +121,9 @@
                 <span class="caret codicon codicon-chevron-down"></span>
                 <span class="label">分组</span>
                 <div class="view-actions">
-                  <span class="codicon codicon-new-folder" title="Quick Cmd: 新建分组"></span>
                   <span class="codicon codicon-add" title="Quick Cmd: 新建命令"></span>
-                  <span class="codicon codicon-search" title="Quick Cmd: 搜索命令"></span>
-                  <span class="codicon codicon-arrow-down" title="Quick Cmd: 导入配置"></span>
-                  <span class="codicon codicon-arrow-up" title="Quick Cmd: 导出配置"></span>
-                  <span class="codicon codicon-collapse-all" title="Quick Cmd: 折叠全部分组"></span>
-                  <span class="codicon codicon-refresh" title="Quick Cmd: 刷新"></span>
-                  <span class="codicon codicon-settings-gear" title="Quick Cmd: 设置"></span>
+                  <span class="codicon codicon-search" title="Quick Cmd: 搜索并发送"></span>
+                  <span class="codicon codicon-ellipsis" title="Quick Cmd: 更多操作"></span>
                 </div>
               </div>
               <iframe src="./list.html?theme=light&fixture=list" title="分组列表"></iframe>
@@ -147,14 +143,9 @@
                 <span class="caret codicon codicon-chevron-down"></span>
                 <span class="label">分组</span>
                 <div class="view-actions">
-                  <span class="codicon codicon-new-folder" title="Quick Cmd: 新建分组"></span>
                   <span class="codicon codicon-add" title="Quick Cmd: 新建命令"></span>
-                  <span class="codicon codicon-search" title="Quick Cmd: 搜索命令"></span>
-                  <span class="codicon codicon-arrow-down" title="Quick Cmd: 导入配置"></span>
-                  <span class="codicon codicon-arrow-up" title="Quick Cmd: 导出配置"></span>
-                  <span class="codicon codicon-collapse-all" title="Quick Cmd: 折叠全部分组"></span>
-                  <span class="codicon codicon-refresh" title="Quick Cmd: 刷新"></span>
-                  <span class="codicon codicon-settings-gear" title="Quick Cmd: 设置"></span>
+                  <span class="codicon codicon-search" title="Quick Cmd: 搜索并发送"></span>
+                  <span class="codicon codicon-ellipsis" title="Quick Cmd: 更多操作"></span>
                 </div>
               </div>
               <iframe src="./list.html?theme=dark&fixture=list" title="分组列表"></iframe>
@@ -169,7 +160,7 @@
     <p class="note">
       开始编辑时宿主执行 <code>quickCmd.editor.focus</code>（<code>src/editor.js</code> 的 <code>focus()</code>），
       VS Code 展开“命令编辑”并滚动到它，<strong>“分组”被收起为标题栏</strong>，编辑表单占据整个侧栏——不是两者各占一半。
-      编辑视图标题栏工具栏为“在主编辑区打开”“保存并完成编辑”（✓，保存后退出）与“关闭编辑”（×，放弃确认）；webview 内部还有一行上下文（<code>构建 · 编辑命令</code>）与展开/重读按钮。
+      侧栏与宽编辑器共用同一表单和底部操作。列表标题栏仅保留新建命令、搜索并发送及更多菜单。
     </p>
     <div class="rowpair">
       <div>
@@ -183,14 +174,9 @@
                 <span class="caret codicon codicon-chevron-right"></span>
                 <span class="label">分组</span>
                 <div class="view-actions">
-                  <span class="codicon codicon-new-folder" title="Quick Cmd: 新建分组"></span>
                   <span class="codicon codicon-add" title="Quick Cmd: 新建命令"></span>
-                  <span class="codicon codicon-search" title="Quick Cmd: 搜索命令"></span>
-                  <span class="codicon codicon-arrow-down" title="Quick Cmd: 导入配置"></span>
-                  <span class="codicon codicon-arrow-up" title="Quick Cmd: 导出配置"></span>
-                  <span class="codicon codicon-collapse-all" title="Quick Cmd: 折叠全部分组"></span>
-                  <span class="codicon codicon-refresh" title="Quick Cmd: 刷新"></span>
-                  <span class="codicon codicon-settings-gear" title="Quick Cmd: 设置"></span>
+                  <span class="codicon codicon-search" title="Quick Cmd: 搜索并发送"></span>
+                  <span class="codicon codicon-ellipsis" title="Quick Cmd: 更多操作"></span>
                 </div>
               </div>
             </section>
@@ -199,9 +185,6 @@
                 <span class="caret codicon codicon-chevron-down"></span>
                 <span class="label">命令编辑</span>
                 <div class="view-actions">
-                  <span class="codicon codicon-editor-layout" title="Quick Cmd: 在主编辑区打开"></span>
-                  <span class="codicon codicon-check" title="Quick Cmd: 保存并完成编辑"></span>
-                  <span class="codicon codicon-close" title="Quick Cmd: 关闭编辑"></span>
                 </div>
               </div>
               <iframe src="./editor.html?theme=light&fixture=editor" title="命令编辑"></iframe>
@@ -221,14 +204,9 @@
                 <span class="caret codicon codicon-chevron-right"></span>
                 <span class="label">分组</span>
                 <div class="view-actions">
-                  <span class="codicon codicon-new-folder" title="Quick Cmd: 新建分组"></span>
                   <span class="codicon codicon-add" title="Quick Cmd: 新建命令"></span>
-                  <span class="codicon codicon-search" title="Quick Cmd: 搜索命令"></span>
-                  <span class="codicon codicon-arrow-down" title="Quick Cmd: 导入配置"></span>
-                  <span class="codicon codicon-arrow-up" title="Quick Cmd: 导出配置"></span>
-                  <span class="codicon codicon-collapse-all" title="Quick Cmd: 折叠全部分组"></span>
-                  <span class="codicon codicon-refresh" title="Quick Cmd: 刷新"></span>
-                  <span class="codicon codicon-settings-gear" title="Quick Cmd: 设置"></span>
+                  <span class="codicon codicon-search" title="Quick Cmd: 搜索并发送"></span>
+                  <span class="codicon codicon-ellipsis" title="Quick Cmd: 更多操作"></span>
                 </div>
               </div>
             </section>
@@ -237,9 +215,6 @@
                 <span class="caret codicon codicon-chevron-down"></span>
                 <span class="label">命令编辑</span>
                 <div class="view-actions">
-                  <span class="codicon codicon-editor-layout" title="Quick Cmd: 在主编辑区打开"></span>
-                  <span class="codicon codicon-check" title="Quick Cmd: 保存并完成编辑"></span>
-                  <span class="codicon codicon-close" title="Quick Cmd: 关闭编辑"></span>
                 </div>
               </div>
               <iframe src="./editor.html?theme=dark&fixture=editor" title="命令编辑"></iframe>
@@ -268,9 +243,6 @@
                 <span class="caret codicon codicon-chevron-down"></span>
                 <span class="label">命令编辑</span>
                 <div class="view-actions">
-                  <span class="codicon codicon-editor-layout" title="Quick Cmd: 在主编辑区打开"></span>
-                  <span class="codicon codicon-check" title="Quick Cmd: 保存并完成编辑"></span>
-                  <span class="codicon codicon-close" title="Quick Cmd: 关闭编辑"></span>
                 </div>
               </div>
               <iframe src="./editor.html?theme=light&fixture=editorEmpty" title="编辑空态"></iframe>
@@ -290,9 +262,6 @@
                 <span class="caret codicon codicon-chevron-down"></span>
                 <span class="label">命令编辑</span>
                 <div class="view-actions">
-                  <span class="codicon codicon-editor-layout" title="Quick Cmd: 在主编辑区打开"></span>
-                  <span class="codicon codicon-check" title="Quick Cmd: 保存并完成编辑"></span>
-                  <span class="codicon codicon-close" title="Quick Cmd: 关闭编辑"></span>
                 </div>
               </div>
               <iframe src="./editor.html?theme=dark&fixture=editorEmpty" title="编辑空态"></iframe>
@@ -320,9 +289,6 @@
                 <span class="caret codicon codicon-chevron-down"></span>
                 <span class="label">命令编辑</span>
                 <div class="view-actions">
-                  <span class="codicon codicon-editor-layout" title="Quick Cmd: 在主编辑区打开"></span>
-                  <span class="codicon codicon-check" title="Quick Cmd: 保存并完成编辑"></span>
-                  <span class="codicon codicon-close" title="Quick Cmd: 关闭编辑"></span>
                 </div>
               </div>
               <iframe src="./editor.html?theme=light&fixture=editor" title="高级设置"></iframe>
@@ -342,9 +308,6 @@
                 <span class="caret codicon codicon-chevron-down"></span>
                 <span class="label">命令编辑</span>
                 <div class="view-actions">
-                  <span class="codicon codicon-editor-layout" title="Quick Cmd: 在主编辑区打开"></span>
-                  <span class="codicon codicon-check" title="Quick Cmd: 保存并完成编辑"></span>
-                  <span class="codicon codicon-close" title="Quick Cmd: 关闭编辑"></span>
                 </div>
               </div>
               <iframe src="./editor.html?theme=dark&fixture=editor" title="高级设置"></iframe>

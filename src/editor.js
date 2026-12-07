@@ -93,10 +93,22 @@ class CommandEditorProvider {
             await this.openPanel();
             return;
           }
-          if (message?.token !== this.session?.token) {
+          if (!this.session || message?.token !== this.session.token) {
             throw new Error('Stale editor request. Please retry.');
           }
+          if (this.panel && surface !== this.panel) {
+            throw new Error('Editing in the wide editor.');
+          }
+          if (message.type === 'close') {
+            await this.close(message.token);
+            return;
+          }
+          if (message.type === 'finish') {
+            await this.saveAndClose(message.token);
+            return;
+          }
           if (message.type === 'reopen') {
+            if (!this.selection.commandId) return;
             const scope = this.store
               .scopes()
               .find((s) => s.id === this.selection.scopeId);
@@ -111,9 +123,6 @@ class CommandEditorProvider {
               true,
             );
             return;
-          }
-          if (this.panel && surface !== this.panel) {
-            throw new Error('Editing in the wide editor.');
           }
           if (message.type === 'draft') {
             if (
@@ -148,7 +157,8 @@ class CommandEditorProvider {
             }
           }
           if (message.type === 'save') {
-            await this.save(message.fields, message.groupId, message);
+            await this.save(message.fields, message.groupId, message.close ? { ...message, run: false } : message);
+            if (message.close) await this.saveAndClose(message.token);
           }
         } catch (error) {
           webview.postMessage({
@@ -167,6 +177,7 @@ class CommandEditorProvider {
           if (this.panel === surface) {
             this.panel = undefined;
             this.broadcast({ type: 'readOnly', value: false });
+            void this.focus().catch(() => { /* Sidebar may be disposing. */ });
           }
         }),
       );
@@ -356,6 +367,10 @@ class CommandEditorProvider {
     );
   }
   async focus() {
+    if (this.panel) {
+      this.panel.reveal();
+      return;
+    }
     await this.showView();
     await this.vscode.commands.executeCommand('quickCmd.editor.focus');
     this.view?.show?.(true);
@@ -405,6 +420,7 @@ class CommandEditorProvider {
       target.webview.postMessage({
         ...message,
         readOnly: !!this.panel && target !== this.panel,
+        wide: target === this.panel,
       });
     if (surface) {
       await send(surface);
@@ -414,11 +430,12 @@ class CommandEditorProvider {
       }
     }
   }
-  async close() {
+  async close(expectedToken) {
     // Serialize close and selection changes; never hide a dirty or pending save silently.
     const job = this.openQueue
       .catch(() => {})
       .then(async () => {
+        if (expectedToken && expectedToken !== this.session?.token) return false;
         if (this.saving) {
           await this.saving;
         }
@@ -448,10 +465,11 @@ class CommandEditorProvider {
     return job;
   }
   // “完成编辑”：先保存草稿再退出，保存失败则保持编辑，不丢输入。
-  async saveAndClose() {
+  async saveAndClose(expectedToken) {
     const job = this.openQueue
       .catch(() => {})
       .then(async () => {
+        if (expectedToken && expectedToken !== this.session?.token) return false;
         if (this.saving) {
           await this.saving;
         }
@@ -468,7 +486,9 @@ class CommandEditorProvider {
     return job;
   }
   async teardown() {
-    this.panel?.dispose();
+    const panel = this.panel;
+    this.panel = undefined;
+    panel?.dispose();
     this.session = undefined;
     this.selection = undefined;
     this.persist();
@@ -617,7 +637,15 @@ class CommandEditorProvider {
     }
     this.onSaved();
     if (request.run && this.onRun) {
-      await this.onRun(scope, result);
+      try {
+        await this.onRun(scope, result);
+      } catch (error) {
+        this.broadcast({
+          type: 'sendError',
+          token: session?.token,
+          message: t('Command saved, but could not be sent: {0}', errorText(error)),
+        });
+      }
     }
     return result;
   }
@@ -625,7 +653,9 @@ class CommandEditorProvider {
     for (const d of this.disposables) {
       d.dispose();
     }
-    this.panel?.dispose();
+    const panel = this.panel;
+    this.panel = undefined;
+    panel?.dispose();
     this.surfaces.clear();
   }
 }

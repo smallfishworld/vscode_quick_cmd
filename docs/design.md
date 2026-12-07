@@ -53,9 +53,11 @@
 
 表单把末尾回车作为组级设置，序列化时映射为中间步骤 `execute: true` 和最后一步的实际选项；布局操作不会改动选项。无效环境变量行通过草稿元数据保留，不作为有效环境变量写入。
 
-编辑栏仍由 `quickCmd.editing` 控制，启动为 false。行尾铅笔和新建操作打开编辑栏，命令主体始终按保存配置发送；不再使用全局编辑模式或在列表顶部切换点击含义。关闭编辑栏仍先等待保存并处理草稿，取消或失败保持编辑。标题栏提供两个关闭入口：`quickCmd.closeEditor`（保存并完成编辑，`$(check)`）调用 `editor.saveAndClose()`，循环保存直至当前草稿与保存基线一致再退出，保存期间新到达的草稿进入下一轮，保存失败保持编辑不丢输入；`quickCmd.closeEditorView`（关闭编辑，`$(close)`）调用 `editor.close()`，脏数据时弹保存/放弃/取消确认。两者退出都经 `teardown()`，除清除会话外还执行 `quickCmd.commands.focus`，把焦点交回命令列表视图，不停留在终端或空编辑视图。
+编辑栏仍由 `quickCmd.editing` 控制，启动为 false。行尾铅笔和新建操作打开编辑栏，命令主体始终按保存配置发送；不再使用全局编辑模式或在列表顶部切换点击含义。关闭编辑栏仍先等待保存并处理草稿，取消或失败保持编辑。表单底部的“保存并关闭”调用 `editor.saveAndClose()`，循环保存直至当前草稿与保存基线一致再退出，保存期间新到达的草稿进入下一轮，保存失败保持编辑不丢输入；底部“关闭编辑”调用 `editor.close()`，脏数据时弹保存/放弃/取消确认。两者退出都经 `teardown()`，除清除会话外还执行 `quickCmd.commands.focus`，把焦点交回命令列表视图，不停留在终端或空编辑视图。
 
-高级设置区（`<details id="advanced">`）默认展开。命令图标选择器渲染约 30 个 Codicon 预设加自定义名称，选项值与命令列表 `glyph()` 使用同一套 Codicon 字体（`media/codicons/codicon.css` 或 `node_modules/@vscode/codicons/dist`，经 `webview.asWebviewUri` 注入，CSP 放行 `font-src`），因此编辑表单与列表两处显示一致。
+列表工具栏仅常驻新建命令和搜索并发送。两种编辑表面共享同一底部操作区；发送结果与保存确认分开，宽编辑器原生标签关闭仅将编辑权交回侧栏。未创建与已保存区分显示。单步表单隐藏不适用动作，低频设置和图标选项按需展开；命令和路径使用同一种变量选择控件。
+
+高级设置区（`<details id="advanced">`）默认折叠，错误定位前按需展开。命令图标选择器渲染约 30 个 Codicon 预设加自定义名称，选项值与命令列表 `glyph()` 使用同一套 Codicon 字体（`media/codicons/codicon.css` 或 `node_modules/@vscode/codicons/dist`，经 `webview.asWebviewUri` 注入，CSP 放行 `font-src`），因此编辑表单与列表两处显示一致。
 
 
 原生右键菜单通过 `webview/context` 和行级 `data-vscode-context` 声明，由 VS Code 在鼠标处定位。右键只选中目标，不阻止原生事件、不请求 QuickPick。菜单命令携带 token、类型及 ID，宿主重新校验会话、动作白名单与当前数据后重建节点，忽略客户端作用域和命令文本。
