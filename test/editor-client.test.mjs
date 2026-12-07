@@ -284,3 +284,69 @@ test('wide-editor ownership locks the sidebar and restores it on close', async (
     await f.close();
   }
 });
+
+test('single-step new form exposes only relevant controls and preserves data when expanded', async () => {
+  const f = ui();
+  try {
+    const raw = { ...f.baseline, title: '', steps: [{ command: '', execute: true }] };
+    f.send({ type: 'load', token: 'new', raw, baseline: raw, groupId: 'group',
+      groups: [{ id: 'group', title: 'Build' }], isEdit: false });
+    const doc = f.w.document;
+    assert.equal(f.$('saveState').textContent.trim(), '尚未创建');
+    assert.equal(f.$('advanced').open, false);
+    assert.equal(f.$('reopen').hidden, true);
+    assert.equal(doc.querySelector('.step-head').hidden, true);
+    const input = doc.querySelector('.step-command');
+    f.input(input, 'echo ');
+    input.setSelectionRange(5, 5);
+    const picker = doc.querySelector('.step-card .variable-picker');
+    picker.value = '${workspaceFolder}';
+    const count = f.messages.filter(m => m.type === 'draft').length;
+    picker.dispatchEvent(new f.w.Event('change', { bubbles: true }));
+    assert.equal(f.messages.filter(m => m.type === 'draft').length, count + 1);
+    assert.equal(input.value, 'echo ${workspaceFolder}');
+    f.$('addStep').click();
+    assert.equal(doc.querySelectorAll('.step-head').length, 2);
+    assert.equal(doc.querySelector('.step-head').hidden, false);
+    assert.equal(doc.querySelector('.step-command'), input);
+  } finally { await f.close(); }
+});
+
+test('shared footer sends explicit save-close safely and separates send feedback', async () => {
+  const f = ui();
+  try {
+    f.$('saveClose').click();
+    assert.deepEqual(f.messages.at(-1), { type: 'finish', token: 'session' });
+    f.input(f.$('title'), 'Changed');
+    f.$('saveClose').click();
+    assert.equal(f.messages.at(-1).close, true);
+    assert.equal(f.messages.at(-1).run, false);
+    f.send({ type: 'saved', token: 'session', baseline: { ...f.baseline, title: 'Changed' }, groupId: 'group' });
+    f.send({ type: 'sendError', token: 'session', message: '已保存，未能发送' });
+    assert.equal(f.$('saveState').textContent.trim(), '已保存');
+    assert.equal(f.$('error').textContent, '已保存，未能发送');
+    f.send({ type: 'readOnly', value: true });
+    assert.equal(f.$('saveClose').hidden, true);
+    assert.equal(f.$('editorActions').hidden, true);
+    assert.equal(f.$('expand').getAttribute('aria-label'), '转到宽编辑器');
+    f.send({ type: 'readOnly', value: false });
+    f.$('close').click();
+    assert.deepEqual(f.messages.at(-1), { type: 'close', token: 'session' });
+  } finally { await f.close(); }
+});
+
+test('active-terminal conflict is explained immediately without clearing the path', async () => {
+  const f = ui();
+  try {
+    f.input(f.$('cwd'), '/example');
+    f.$('terminal').value = 'active';
+    f.$('terminal').dispatchEvent(new f.w.Event('change', { bubbles: true }));
+    assert.equal(f.$('terminalHint').hidden, false);
+    assert.equal(f.$('terminalHint').classList.contains('terminal-conflict'), true);
+    assert.equal(f.$('cwd').value, '/example');
+    f.$('terminal').value = 'reuse';
+    f.$('terminal').dispatchEvent(new f.w.Event('change', { bubbles: true }));
+    assert.equal(f.$('terminalHint').hidden, true);
+    assert.equal(f.$('cwd').value, '/example');
+  } finally { await f.close(); }
+});

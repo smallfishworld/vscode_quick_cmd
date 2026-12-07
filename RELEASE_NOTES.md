@@ -1,5 +1,14 @@
 # Quick Cmd v0.11.7
 
+## 未发布 / Unreleased
+
+- 精简列表工具栏和单步表单，统一侧栏与宽编辑器的保存、关闭和草稿交互，并区分保存与发送结果。
+- Simplifies the list toolbar and single-step editor, unifies save and close across surfaces, and distinguishes saving from sending.
+
+---
+
+## v0.11.7
+
 ## 中文
 
 - 统一新增与编辑命令的交互：所有“新建命令”入口直接进入编辑栏，不再弹出原生的分组选择框；目标分组改为在编辑栏顶部的分组下拉框中选择。

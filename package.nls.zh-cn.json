@@ -18,7 +18,7 @@
   "quickCmd.moveGroupDown": "Quick Cmd: 下移分组",
   "quickCmd.exportConfig": "Quick Cmd: 导出配置",
   "quickCmd.importConfig": "Quick Cmd: 导入配置",
-  "quickCmd.searchCommands": "Quick Cmd: 搜索命令",
+  "quickCmd.searchCommands": "Quick Cmd: 搜索并发送",
   "quickCmd.runById": "Quick Cmd: 按标识发送命令",
   "quickCmd.copyShortcut": "Quick Cmd: 复制快捷键配置",
   "quickCmd.stop": "Quick Cmd: 停止命令并关闭终端",

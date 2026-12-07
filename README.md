@@ -11,7 +11,7 @@ Requires **VS Code 1.93+**. Download a `.vsix` from [Releases](https://github.co
 1. Open **Quick Cmd** in the Activity Bar.
 2. Choose **New Command** to enter the editor directly, then pick the target group from the dropdown in the editor header — the same window used for editing. The plus button beside a group starts the new command in that group.
 3. The editor starts hidden and appears when creating or editing a command. Fill in the name, command text, working directory and terminal usage, then save.
-4. **Click a command to send using its saved Enter option. Hover a command to reveal Edit and Run at its far right; right-click a command to delete it from the native context menu, which still asks for confirmation. Edit opens the form without sending. Keyboard focus also reveals the actions.** Close the editor from its toolbar — either **Done Editing** or the **×** — after handling the draft.
+4. **Click a command to send using its saved Enter option. Hover a command to reveal Edit and Run at its far right; right-click a command to delete it from the native context menu, which still asks for confirmation. Edit opens the form without sending. Keyboard focus also reveals the actions.** Use **Save and close** or **Close editor** in the form footer to return to the command list.
 5. Search with `Ctrl+Alt+Q` (`Cmd+Alt+Q` on macOS), then select a command to send it.
 
 The current **v0.11.7** release provides a single bilingual installer, `quick-cmd-v0.11.7.vsix`. It contains both English and Simplified Chinese resources and follows the VS Code display language automatically. Change the display language and reload VS Code to update the interface. Other display languages fall back to English. The extension identity remains `smallfishworld.vscode-quick-cmd`. User-entered names, Shell code and variables are never translated.
@@ -24,12 +24,12 @@ The current **v0.11.7** release provides a single bilingual installer, `quick-cm
 - The list starts directly at **group → command**. All commands use config.json in the extension-specific global storage directory, without project/global root nodes.
 - Drag groups or commands to reorder; drop a command onto a group to append it. Drop a group onto empty list space to move it to the end. You can also move a command by changing the group dropdown in the editor and saving.
 - A move retains selection and offers Undo. Undo refuses to overwrite subsequent configuration changes.
-- Right-click a command or group to open a native menu beside the pointer, with duplication, deletion, movement and keybinding actions. Command deletion lives here rather than on the row. Import/export remain in the top-right toolbar.
+- Right-click a command or group to open a native menu beside the pointer, with duplication, deletion, movement and keybinding actions. Command deletion lives here rather than on the row. Import/export are in the view’s **More Actions** menu.
 - Running status takes precedence over a custom icon. Unknown status is explicitly reported; sending text is not treated as successful execution.
 
 ## Editor
 
-The top-right toolbar provides New Group, New Command, Search, Import, Export, Collapse All, Refresh and Settings. Import uses a supported down-arrow icon. The editor stays hidden until creating a command or clicking its hover-revealed row pencil; there is no global edit-mode switch. The compact form reduces padding and control sizes. The editor title bar offers **Save and Finish Editing** (✓) and **×**. ✓ saves the draft and returns to the command list; × asks Save, Discard or Cancel when there are unsaved changes. Both return focus to the command list view rather than leaving you in the terminal.
+The list toolbar shows **New Command** and **Search and Send**. Use **More Actions** for groups, import/export, collapse, refresh and settings. The sidebar and wide editor share **Save**, **Save and close**, and **Close editor**. The wide tab’s native close button returns you to the sidebar without discarding the draft. **Save and send** is in the form’s more menu; a send failure does not undo the saved command. A single-step command shows a text box instead of reorder controls. Advanced settings and icon choices open on demand.
 
 - **Group picker:** the editor header always shows a group dropdown. Creating a command uses it as the target group; editing an existing command can change it to move the command into another group on save. Creating and editing share the same window and the same draft protection.
 - **Protected drafts:** switching commands offers Save, Discard or Cancel. Drafts persist in the current VS Code workspace state and can recover after extension reload; they never execute or save commands automatically.

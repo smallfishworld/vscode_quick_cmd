@@ -195,12 +195,12 @@
         {
           "command": "quickCmd.addGroup",
           "when": "view == quickCmd.commands",
-          "group": "navigation@0"
+          "group": "1_create"
         },
         {
           "command": "quickCmd.refresh",
           "when": "view == quickCmd.commands",
-          "group": "navigation@7"
+          "group": "3_view@1"
         },
         {
           "command": "quickCmd.searchCommands",
@@ -208,39 +208,24 @@
           "group": "navigation@3"
         },
         {
-          "command": "quickCmd.openEditorPanel",
-          "when": "view == quickCmd.editor",
-          "group": "navigation"
-        },
-        {
           "command": "quickCmd.importConfig",
           "when": "view == quickCmd.commands",
-          "group": "navigation@4"
+          "group": "2_config@1"
         },
         {
           "command": "quickCmd.exportConfig",
           "when": "view == quickCmd.commands",
-          "group": "navigation@5"
-        },
-        {
-          "command": "quickCmd.closeEditor",
-          "when": "view == quickCmd.editor",
-          "group": "navigation@2"
-        },
-        {
-          "command": "quickCmd.closeEditorView",
-          "when": "view == quickCmd.editor",
-          "group": "navigation@3"
+          "group": "2_config@2"
         },
         {
           "command": "quickCmd.collapseAll",
           "when": "view == quickCmd.commands",
-          "group": "navigation@6"
+          "group": "3_view@0"
         },
         {
           "command": "quickCmd.openSettings",
           "when": "view == quickCmd.commands",
-          "group": "navigation@8"
+          "group": "3_view@2"
         }
       ],
       "webview/context": [

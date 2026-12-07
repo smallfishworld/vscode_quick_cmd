@@ -401,3 +401,25 @@ test('a later draft that cannot be saved stays open when finishing', async () =>
   await assert.rejects(f.editor.saveAndClose(), /Invalid environment/);
   assert.equal(f.editor.session.raw.envText, '{invalid');
 });
+
+test('a failed send after saving is reported separately without rolling back config', async () => {
+  const f = fixture();
+  await f.editor.open(f.scope, f.group.id, f.a.id);
+  const events = [];
+  f.editor.broadcast = message => events.push(message);
+  f.editor.onRun = async () => { throw new Error('test send failed'); };
+  await f.editor.save({ ...f.editor.session.raw, title: 'Still saved' }, f.group.id, { run: true });
+  assert.equal((await f.store.read()).groups[0].commands[0].title, 'Still saved');
+  assert.deepEqual(events.map(e => e.type), ['saved', 'sendError']);
+  assert.match(events[1].message, /test send failed/);
+});
+
+test('footer close actions cannot close a newer editing session', async () => {
+  const f = fixture();
+  await f.editor.open(f.scope, f.group.id, f.a.id);
+  const stale = f.editor.session.token;
+  await f.editor.open(f.scope, f.group.id, f.b.id);
+  assert.equal(await f.editor.close(stale), false);
+  assert.equal(await f.editor.saveAndClose(stale), false);
+  assert.equal(f.editor.selection.commandId, f.b.id);
+});

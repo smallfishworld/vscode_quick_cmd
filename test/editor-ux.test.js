@@ -115,3 +115,13 @@ test('editor exposes localized labels and accessible persistent actions', () => 
   assert.ok(html.includes('data-i18n="Save command"'));
   assert.ok(!html.includes('▣'));
 });
+
+test('list toolbar keeps two primary actions and retains all secondary commands', () => {
+  const manifest = require('../package.json');
+  const list = manifest.contributes.menus['view/title'].filter(item => item.when === 'view == quickCmd.commands');
+  assert.deepEqual(list.filter(item => item.group.startsWith('navigation')).map(item => item.command),
+    ['quickCmd.addCommand', 'quickCmd.searchCommands']);
+  assert.deepEqual(new Set(list.filter(item => !item.group.startsWith('navigation')).map(item => item.command)),
+    new Set(['quickCmd.addGroup', 'quickCmd.refresh', 'quickCmd.importConfig',
+      'quickCmd.exportConfig', 'quickCmd.collapseAll', 'quickCmd.openSettings']));
+});

@@ -18,7 +18,7 @@
   "quickCmd.moveGroupDown": "Quick Cmd: Move Group Down",
   "quickCmd.exportConfig": "Quick Cmd: Export JSON Configuration",
   "quickCmd.importConfig": "Quick Cmd: Import JSON Configuration",
-  "quickCmd.searchCommands": "Quick Cmd: Search Commands",
+  "quickCmd.searchCommands": "Quick Cmd: Search and Send",
   "quickCmd.runById": "Quick Cmd: Send Command by ID",
   "quickCmd.copyShortcut": "Quick Cmd: Copy Keybinding Snippet",
   "quickCmd.stop": "Quick Cmd: Stop Command (Close Terminal)",

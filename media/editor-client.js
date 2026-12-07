@@ -6,6 +6,8 @@ const byId = (id) => document.getElementById(id);
 const form = byId('form');
 const stepsElement = byId('steps');
 let readOnly = false;
+let isNew = false;
+let wide = false;
 let pendingEnvRows;
 let token,
   revision = 0,
@@ -103,14 +105,26 @@ function setState(success = false) {
   state.className =
     'save-state' + (changed ? ' dirty' : success ? ' success' : '');
   state.replaceChildren();
-  if (!changed && !busy) state.append(icon('check'));
+  if (!changed && !busy && !isNew) state.append(icon('check'));
   state.append(
     document.createTextNode(
-      t(busy ? 'Saving…' : changed ? 'Unsaved changes' : 'Saved'),
+      t(busy ? 'Saving…' : changed ? 'Unsaved changes' : isNew ? 'Not yet created' : 'Saved'),
     ),
   );
   byId('save').disabled = busy || !changed || readOnly;
   byId('saveRun').disabled = busy || readOnly;
+  byId('saveClose').disabled = busy || readOnly;
+  byId('close').disabled = busy || readOnly;
+  byId('reopen').hidden = isNew;
+  byId('editorActions').hidden = readOnly;
+  byId('save').hidden = readOnly;
+  byId('saveClose').hidden = readOnly;
+  byId('close').hidden = readOnly;
+  byId('expand').hidden = wide;
+  const expandLabel = t(readOnly ? 'Go to wide editor' : 'Open wide editor');
+  byId('expand').title = expandLabel;
+  byId('expand').setAttribute('aria-label', expandLabel);
+  byId('moveHint').hidden = isNew || byId('group').value === baselineGroupId;
   byId('editorFields').disabled = readOnly;
   byId('group').disabled = readOnly;
   byId('readOnlyHint').hidden = !readOnly;
@@ -119,7 +133,15 @@ function setState(success = false) {
       ? 'Trailing Enter will be sent.'
       : 'No trailing Enter will be sent.',
   );
-  byId('terminalHint').hidden = byId('terminal').value !== 'active';
+  const active = byId('terminal').value === 'active';
+  const hasEnv = !/^\s*(?:\{\s*\})?\s*$/.test(byId('env').value) || !!pendingEnvRows;
+  const conflict = active && (byId('cwd').value.trim() || hasEnv);
+  const hint = byId('terminalHint');
+  hint.hidden = !active;
+  hint.classList.toggle('terminal-conflict', !!conflict);
+  hint.textContent = t(conflict
+    ? 'The active terminal cannot apply command-specific cwd or env. Use new or reuse mode.'
+    : 'The active terminal uses its existing directory and environment.');
 }
 function changed() {
   if (applying || !token || readOnly) return;
@@ -146,18 +168,30 @@ function renumber() {
   const rows = [...stepsElement.children];
   rows.forEach((row, i) => {
     row.classList.toggle('single', rows.length === 1);
+    const name = row.querySelector('.step-name');
+    const single = rows.length === 1;
+    row.querySelector('.step-head').hidden = single && !name.value;
+    if (single && row.classList.contains('collapsed')) {
+      row.classList.remove('collapsed');
+      row.querySelector('.step-command').hidden = false;
+      const collapse = row.querySelector('.collapse-action');
+      collapse.setAttribute('aria-expanded', 'true');
+      collapse.title = t('Collapse step');
+      collapse.setAttribute('aria-label', collapse.title);
+    }
     row.querySelector('.step-number').textContent = String(i + 1);
     row.querySelector('.step-name').placeholder = t('Step {0}', i + 1);
     row
       .querySelector('.step-command')
       .setAttribute(
         'aria-label',
-        t('Step {0}', i + 1) + ' · ' + t('Command text'),
+        single ? t('Command text') : t('Step {0}', i + 1) + ' · ' + t('Command text'),
       );
     row.querySelector('.up-action').disabled = i === 0;
     row.querySelector('.down-action').disabled = i === rows.length - 1;
     row.querySelector('.delete-action').disabled = rows.length === 1;
   });
+  byId('stepCount').hidden = rows.length === 1;
   byId('stepCount').textContent = t('{0} steps', rows.length);
   byId('addStep').disabled = rows.length >= 32;
   byId('addStep').title =
@@ -170,6 +204,38 @@ function move(row, direction) {
     stepsElement.insertBefore(row.nextElementSibling, row);
   renumber();
   changed();
+}
+const directoryVariables = [
+  ['${workspaceFolder}', 'Workspace folder'],
+  ['${fileDirname}', 'Current file directory'],
+];
+const commandVariables = [
+  ...directoryVariables,
+  ['${file}', 'Current file'],
+  ['${fileBasename}', 'File name'],
+  ['${fileBasenameNoExtension}', 'File name without extension'],
+  ['${relativeFile}', 'Relative file path'],
+];
+function variablePicker(input, choices, afterInsert = () => {}) {
+  const picker = document.createElement('select');
+  picker.className = 'variable-picker';
+  picker.setAttribute('aria-label', t('Insert variable'));
+  for (const [value, label] of [['', 'Insert variable'], ...choices]) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = t(label);
+    picker.append(option);
+  }
+  picker.addEventListener('change', (event) => {
+    event.stopPropagation();
+    if (!picker.value) return;
+    input.setRangeText(picker.value, input.selectionStart, input.selectionEnd, 'end');
+    picker.value = '';
+    afterInsert();
+    changed();
+    input.focus();
+  });
+  return picker;
 }
 function makeStep(step = { command: '' }, focus = false) {
   const row = document.createElement('div');
@@ -282,43 +348,7 @@ function makeStep(step = { command: '' }, focus = false) {
       move(row, e.key === 'ArrowUp' ? -1 : 1);
     }
   });
-  const variables = document.createElement('select');
-  variables.className = 'step-variables';
-  variables.setAttribute('aria-label', t('Insert variable'));
-  for (const [value, label] of [
-    ['', 'Insert variable'],
-    ['${workspaceFolder}', 'Workspace folder'],
-    ['${file}', 'Current file'],
-    ['${fileDirname}', 'Current file directory'],
-    ['${fileBasename}', 'File name'],
-    ['${fileBasenameNoExtension}', 'File name without extension'],
-    ['${relativeFile}', 'Relative file path'],
-  ]) {
-    const option = document.createElement('option');
-    option.value = value;
-    option.textContent = t(label);
-    variables.append(option);
-  }
-  variables.addEventListener('change', () => {
-    if (!variables.value) return;
-    command.setRangeText(
-      variables.value,
-      command.selectionStart,
-      command.selectionEnd,
-      'end',
-    );
-    variables.value = '';
-    resize(command);
-    changed();
-    command.focus();
-  });
-  const insert = action('add', 'Insert variable', () => {
-    variables.hidden = !variables.hidden;
-    variables.focus();
-  });
-  variables.hidden = true;
-  actions.prepend(insert);
-  row.append(variables);
+  row.append(variablePicker(command, commandVariables, () => resize(command)));
   if (focus) command.focus();
   requestAnimationFrame(() => resize(command));
   return row;
@@ -470,6 +500,7 @@ function fieldError(input, error, text) {
   input.classList.add('is-invalid');
   input.setAttribute('aria-invalid', 'true');
   if (byId('advanced').contains(input)) byId('advanced').open = true;
+  if (byId('iconOptions').contains(input)) byId('iconOptions').open = true;
   input.focus();
 }
 function validate() {
@@ -560,8 +591,13 @@ function validate() {
   }
   return true;
 }
-function save(run = false) {
-  if (readOnly || busy || !validate()) return;
+function save(run = false, close = false) {
+  if (readOnly || busy) return;
+  if (close && !dirty()) {
+    vscode.postMessage({ type: 'finish', token });
+    return;
+  }
+  if (!validate()) return;
   busy = true;
   setState();
   submittedGroupId = byId('group').value;
@@ -572,6 +608,7 @@ function save(run = false) {
     groupId: submittedGroupId,
     fields: raw(),
     run,
+    ...(close ? { close: true } : {}),
   });
 }
 // 图标值即 Codicon 名称，与命令列表的 glyph() 使用同一套字体，保证两处显示一致。
@@ -628,6 +665,8 @@ for (const [value, symbol, label] of iconOptions) {
   byId('iconPicker').append(b);
 }
 function updateIcons() {
+  const value = byId('icon').value;
+  byId('currentIcon').className = 'codicon codicon-' + (/^[a-z][a-z0-9-]*$/.test(value) ? value : 'terminal');
   for (const b of byId('iconPicker').children)
     b.setAttribute(
       'aria-pressed',
@@ -687,18 +726,7 @@ byId('envMode').addEventListener('click', () => {
   envMode();
   changed();
 });
-for (const chip of document.querySelectorAll('[data-cwd]'))
-  chip.addEventListener('click', () => {
-    const input = byId('cwd');
-    input.setRangeText(
-      chip.dataset.cwd,
-      input.selectionStart,
-      input.selectionEnd,
-      'end',
-    );
-    changed();
-    input.focus();
-  });
+byId('cwdVariables').append(variablePicker(byId('cwd'), directoryVariables));
 form.addEventListener('input', (event) => {
   const field = event.target.closest('.field, .step-card');
   if (field) {
@@ -722,7 +750,12 @@ form.addEventListener('submit', (e) => {
   e.preventDefault();
   save();
 });
-byId('saveRun').addEventListener('click', () => save(true));
+byId('saveRun').addEventListener('click', () => {
+  byId('editorActions').open = false;
+  save(true);
+});
+byId('saveClose').addEventListener('click', () => save(false, true));
+byId('close').addEventListener('click', () => vscode.postMessage({ type: 'close', token }));
 document.addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
     e.preventDefault();
@@ -746,7 +779,14 @@ window.addEventListener('message', (event) => {
     return;
   }
   if (msg.type === 'load') {
+    if (token !== msg.token) {
+      byId('advanced').open = false;
+      byId('iconOptions').open = false;
+      byId('editorActions').open = false;
+    }
     readOnly = !!msg.readOnly;
+    isNew = !msg.isEdit;
+    wide = !!msg.wide;
     token = msg.token;
     revision = msg.revision || 0;
     baseline = msg.baseline;
@@ -780,6 +820,7 @@ window.addEventListener('message', (event) => {
   }
   if (msg.type === 'saved') {
     busy = false;
+    isNew = false;
     baseline = msg.baseline;
     if (msg.groupId) {
       baselineGroupId = msg.groupId;
@@ -795,7 +836,7 @@ window.addEventListener('message', (event) => {
     clearTimeout(savedTimer);
     savedTimer = setTimeout(() => setState(), 2000);
   }
-  if (msg.type === 'error') {
+  if (msg.type === 'error' || msg.type === 'sendError') {
     busy = false;
     setState();
     byId('error').textContent =
