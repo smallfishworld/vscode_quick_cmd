@@ -1,5 +1,14 @@
 # Quick Cmd v0.11.7
 
+## 未发布 / Unreleased
+
+- 并行加载侧栏和配置；折叠分组与终端状态更新不再重建整份命令列表。
+- Loads the sidebar and saved commands in parallel and avoids rebuilding the list for collapse and terminal status changes.
+
+---
+
+## v0.11.7
+
 ## 中文
 
 - 统一新增与编辑命令的交互：所有“新建命令”入口直接进入编辑栏，不再弹出原生的分组选择框；目标分组改为在编辑栏顶部的分组下拉框中选择。

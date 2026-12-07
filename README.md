@@ -25,6 +25,7 @@ The current **v0.11.7** release provides a single bilingual installer, `quick-cm
 - Drag groups or commands to reorder; drop a command onto a group to append it. Drop a group onto empty list space to move it to the end. You can also move a command by changing the group dropdown in the editor and saving.
 - A move retains selection and offers Undo. Undo refuses to overwrite subsequent configuration changes.
 - Right-click a command or group to open a native menu beside the pointer, with duplication, deletion, movement and keybinding actions. Command deletion lives here rather than on the row. Import/export remain in the top-right toolbar.
+- Opening the sidebar overlaps loading saved commands with loading the view. Expanding a group or changing a terminal status updates only the affected rows.
 - Running status takes precedence over a custom icon. Unknown status is explicitly reported; sending text is not treated as successful execution.
 
 ## Editor

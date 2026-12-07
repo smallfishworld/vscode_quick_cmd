@@ -19,6 +19,7 @@ class ConfigStore {
     this.Uri = vscode.Uri;
     this.pending = Promise.resolve();
     this.initialization = null;
+    this.initialSnapshot = null;
   }
   scopes() {
     return [{ type: 'global', id: 'global', label: t('Global commands') }];
@@ -149,18 +150,24 @@ class ConfigStore {
     }
     const task = this.pending.catch(() => {}).then(() => this.exclusive(async () => {
       if (await this.exists()) {
-        await this.readStored(); // Report malformed files rather than replacing.
-        return false;
+        return { created: false, config: await this.readStored() };
       }
       const preset = loadDefaultConfig(this.context.extensionPath, locale);
       await this.writeStored(preset);
-      return true;
+      return { created: true, config: preset };
     }));
-    this.initialization = task;
+    this.initialSnapshot = task;
+    this.initialization = task.then(result => result.created);
     this.pending = task;
-    return task;
+    const clear = () => { this.initialSnapshot = null; };
+    void task.then(clear, clear);
+    return this.initialization;
   }
   async read() {
+    const initial = this.initialSnapshot;
+    if (initial && this.pending === initial) {
+      return structuredClone((await initial).config);
+    }
     if (this.initialization) {
       await this.initialization;
     }

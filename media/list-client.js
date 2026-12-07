@@ -6,7 +6,10 @@ const $ = (id) => document.getElementById(id);
 const saved = vscode.getState?.() || {};
 let collapsed = new Set(Array.isArray(saved.collapsed) ? saved.collapsed : []);
 let selected = saved.selected || '';
-let token, model, dragging, pending;
+let token, model, dragging, pending, tabStop;
+const rowIndex = new Map();
+const groupViews = new Map();
+const commandViews = new Map();
 function persist() {
   vscode.setState({
     collapsed: [...collapsed],
@@ -28,12 +31,17 @@ function key(node) {
   return node.kind === 'group' ? 'g:' + node.groupId : 'c:' + node.commandId;
 }
 function choose(row, node, notify = true) {
+  const previous = rowIndex.get(selected);
   selected = key(node);
-  for (const current of document.querySelectorAll('.row')) {
-    current.classList.toggle('selected', current === row);
-    current.setAttribute('aria-selected', String(current === row));
-    current.tabIndex = current === row ? 0 : -1;
+  if (previous && previous !== row) {
+    previous.classList.remove('selected');
+    previous.setAttribute('aria-selected', 'false');
   }
+  if (tabStop && tabStop !== row) tabStop.tabIndex = -1;
+  row.classList.add('selected');
+  row.setAttribute('aria-selected', 'true');
+  row.tabIndex = 0;
+  tabStop = row;
   persist();
   if (notify) {
     send('select', node);
@@ -55,6 +63,7 @@ function button(icon, label, className, action) {
 function bindRow(row, node) {
   row.classList.add('row');
   row.dataset.key = key(node);
+  rowIndex.set(row.dataset.key, row);
   row.dataset.kind = node.kind;
   row.dataset.vscodeContext = JSON.stringify({
     ...node,
@@ -150,10 +159,12 @@ function render(data) {
     document.documentElement.style.removeProperty('--command-size');
   }
   const groups = Array.isArray(data.groups) ? data.groups : [];
-  collapsed = new Set(
-    [...collapsed].filter((id) => groups.some((group) => group.id === id)),
-  );
-  $('list').replaceChildren();
+  const groupIds = new Set(groups.map(group => group.id));
+  collapsed = new Set([...collapsed].filter(id => groupIds.has(id)));
+  rowIndex.clear();
+  groupViews.clear();
+  commandViews.clear();
+  const fragment = document.createDocumentFragment();
   $('empty').hidden = groups.length > 0;
   $('error').hidden = true;
   for (const group of groups) {
@@ -164,11 +175,8 @@ function render(data) {
     row.className = 'group-row';
     bindRow(row, node);
     row.setAttribute('aria-level', '1');
-    row.setAttribute('aria-expanded', String(!collapsed.has(group.id)));
-    const caret = glyph(
-      collapsed.has(group.id) ? 'chevron-right' : 'chevron-down',
-      'caret',
-    );
+    const caret = glyph('chevron-down', 'caret');
+    const folder = glyph('folder-opened');
     const text = document.createElement('span');
     text.className = 'text';
     const name = document.createElement('span');
@@ -177,14 +185,15 @@ function render(data) {
     text.append(name);
     row.append(
       caret,
-      glyph(collapsed.has(group.id) ? 'folder' : 'folder-opened'),
+      folder,
       text,
       button('add', 'New command', 'add-button', () => send('add', node)),
     );
     row.title = group.title;
     const children = document.createElement('div');
     children.setAttribute('role', 'group');
-    children.hidden = collapsed.has(group.id);
+    groupViews.set(group.id, { row, children, caret, folder });
+    updateGroup(group.id);
     row.addEventListener('click', () => {
       choose(row, node);
       toggle(group.id);
@@ -224,11 +233,9 @@ function render(data) {
         control.dataset.action = action;
         actions.append(control);
       }
-      item.append(
-        glyph(command.icon, command.running ? 'spin' : ''),
-        body,
-        actions,
-      );
+      const icon = glyph(command.icon, command.running ? 'spin' : '');
+      commandViews.set(command.id, { item, icon, command });
+      item.append(icon, body, actions);
       item.addEventListener('click', () => {
         choose(item, cmd);
         send('run', cmd);
@@ -236,14 +243,13 @@ function render(data) {
       children.append(item);
     }
     section.append(row, children);
-    $('list').append(section);
+    fragment.append(section);
   }
-  const rows = [...document.querySelectorAll('.row')];
-  if (!rows.some((row) => row.tabIndex === 0) && rows[0]) {
-    rows[0].tabIndex = 0;
-  }
+  $('list').replaceChildren(fragment);
+  tabStop = rowIndex.get(selected) || rowIndex.values().next().value;
+  if (tabStop) tabStop.tabIndex = 0;
   if (activeKey) {
-    const active = rows.find((row) => row.dataset.key === activeKey);
+    const active = rowIndex.get(activeKey);
     if (active) {
       (activeAction
         ? [...active.querySelectorAll('.action-button')].find(
@@ -255,16 +261,40 @@ function render(data) {
   }
   window.scrollTo?.(0, scroll || saved.scroll || 0);
 }
+function updateGroup(id) {
+  const view = groupViews.get(id);
+  if (!view) return;
+  const closed = collapsed.has(id);
+  view.children.hidden = closed;
+  view.row.setAttribute('aria-expanded', String(!closed));
+  view.caret.className = 'codicon caret codicon-chevron-' + (closed ? 'right' : 'down');
+  view.folder.className = 'codicon codicon-folder' + (closed ? '' : '-opened');
+}
 function toggle(id, expand) {
   const shouldExpand = expand === undefined ? collapsed.has(id) : expand;
-  if (shouldExpand) {
-    collapsed.delete(id);
-  } else {
-    collapsed.add(id);
-  }
+  if (shouldExpand) collapsed.delete(id);
+  else collapsed.add(id);
+  updateGroup(id);
   persist();
-  if (model) {
-    render(model);
+}
+function updateStatuses(data) {
+  if (data.token !== token || !Array.isArray(data.changes)) return;
+  const changes = new Map(data.changes.map(change => [change.id, change]));
+  for (const [id, change] of changes) {
+    const view = commandViews.get(id);
+    if (!view) continue;
+    Object.assign(view.command, change);
+    const icon = /^[a-z][a-z0-9-]*$/.test(change.icon) ? change.icon : 'terminal';
+    view.icon.className = 'codicon codicon-' + icon + (change.running ? ' spin' : '');
+    view.item.title = change.tooltip;
+  }
+  if (pending?.token === data.token) {
+    for (const group of pending.groups) {
+      for (const command of group.commands) {
+        const change = changes.get(command.id);
+        if (change) Object.assign(command, change);
+      }
+    }
   }
 }
 function rowNode(row) {
@@ -296,10 +326,7 @@ $('list').addEventListener('keydown', (event) => {
     if (node.kind === 'group') {
       toggle(node.groupId, event.key === 'ArrowRight');
     } else if (event.key === 'ArrowLeft') {
-      const group = [...document.querySelectorAll('.group-row')].find(
-        (item) => item.dataset.groupId === node.groupId,
-      );
-      group?.focus();
+      groupViews.get(node.groupId)?.row.focus();
     }
   }
   if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
@@ -343,23 +370,22 @@ window.addEventListener('message', (event) => {
       render(data);
     }
   }
+  if (data.type === 'status') updateStatuses(data);
   if (data.type === 'error') {
     $('error').textContent = data.message;
     $('error').hidden = false;
   }
   if (data.type === 'collapseAll' && model) {
     collapsed = new Set(model.groups.map((group) => group.id));
+    for (const id of groupViews.keys()) updateGroup(id);
     persist();
-    render(model);
   }
   if (data.type === 'reveal' && model) {
-    collapsed.delete(data.groupId);
-    selected =
-      data.kind === 'group' ? 'g:' + data.groupId : 'c:' + data.commandId;
-    render(model);
-    const row = [...document.querySelectorAll('.row')].find(
-      (item) => item.dataset.key === selected,
-    );
+    const row = rowIndex.get(key(data));
+    if (row) {
+      toggle(data.groupId, true);
+      choose(row, rowNode(row), false);
+    }
     row?.scrollIntoView?.({ block: 'nearest' });
   }
 });
