@@ -44,11 +44,9 @@
         padding-top: 10px; gap: 10px; border-right: 1px solid #e5e5e5; background: #f8f8f8;
       }
       .vswin.dark .ab { border-color: #3c3c3c; background: #333333; }
-      .ab svg { width: 24px; height: 24px; fill: none; stroke: #6a6a6a; stroke-width: 1.5;
-        stroke-linecap: round; stroke-linejoin: round; }
       .ab .active { color: #3b3b3b; position: relative; }
       .vswin.dark .ab .active { color: #cccccc; }
-      .ab .active svg { stroke: currentColor; }
+      .ab .quick-cmd-mark { display: block; width: 24px; height: 24px; background: currentColor; mask: url("../../media/activitybar.svg") center / contain no-repeat; }
       .ab .active::before {
         content: ""; position: absolute; left: -6px; top: 2px; bottom: 2px; width: 2px; background: #007acc;
       }
@@ -113,7 +111,7 @@
       <div>
         <div class="vswin">
           <div class="ab">
-            <span class="active"><svg viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="m6.5 8 3 3-3 3M12.5 9H18M12.5 13H18M6.5 17H18"/></svg></span>
+            <span class="active"><span class="quick-cmd-mark" aria-hidden="true"></span></span>
           </div>
           <div class="sidebar">
             <section class="view fill">
@@ -135,7 +133,7 @@
       <div>
         <div class="vswin dark">
           <div class="ab">
-            <span class="active"><svg viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="m6.5 8 3 3-3 3M12.5 9H18M12.5 13H18M6.5 17H18"/></svg></span>
+            <span class="active"><span class="quick-cmd-mark" aria-hidden="true"></span></span>
           </div>
           <div class="sidebar">
             <section class="view fill">
@@ -166,7 +164,7 @@
       <div>
         <div class="vswin" style="height: 940px">
           <div class="ab">
-            <span class="active"><svg viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="m6.5 8 3 3-3 3M12.5 9H18M12.5 13H18M6.5 17H18"/></svg></span>
+            <span class="active"><span class="quick-cmd-mark" aria-hidden="true"></span></span>
           </div>
           <div class="sidebar">
             <section class="view collapsed">
@@ -196,7 +194,7 @@
       <div>
         <div class="vswin dark" style="height: 940px">
           <div class="ab">
-            <span class="active"><svg viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="m6.5 8 3 3-3 3M12.5 9H18M12.5 13H18M6.5 17H18"/></svg></span>
+            <span class="active"><span class="quick-cmd-mark" aria-hidden="true"></span></span>
           </div>
           <div class="sidebar">
             <section class="view collapsed">
@@ -235,7 +233,7 @@
       <div>
         <div class="vswin" style="height: 380px">
           <div class="ab">
-            <span class="active"><svg viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="m6.5 8 3 3-3 3M12.5 9H18M12.5 13H18M6.5 17H18"/></svg></span>
+            <span class="active"><span class="quick-cmd-mark" aria-hidden="true"></span></span>
           </div>
           <div class="sidebar">
             <section class="view fill">
@@ -254,7 +252,7 @@
       <div>
         <div class="vswin dark" style="height: 380px">
           <div class="ab">
-            <span class="active"><svg viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="m6.5 8 3 3-3 3M12.5 9H18M12.5 13H18M6.5 17H18"/></svg></span>
+            <span class="active"><span class="quick-cmd-mark" aria-hidden="true"></span></span>
           </div>
           <div class="sidebar">
             <section class="view fill">
@@ -281,7 +279,7 @@
       <div>
         <div class="vswin" style="height: 1120px">
           <div class="ab">
-            <span class="active"><svg viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="m6.5 8 3 3-3 3M12.5 9H18M12.5 13H18M6.5 17H18"/></svg></span>
+            <span class="active"><span class="quick-cmd-mark" aria-hidden="true"></span></span>
           </div>
           <div class="sidebar">
             <section class="view fill">
@@ -300,7 +298,7 @@
       <div>
         <div class="vswin dark" style="height: 1120px">
           <div class="ab">
-            <span class="active"><svg viewBox="0 0 24 24"><path d="M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="m6.5 8 3 3-3 3M12.5 9H18M12.5 13H18M6.5 17H18"/></svg></span>
+            <span class="active"><span class="quick-cmd-mark" aria-hidden="true"></span></span>
           </div>
           <div class="sidebar">
             <section class="view fill">
