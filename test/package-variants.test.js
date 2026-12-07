@@ -25,6 +25,10 @@ test('one installer has both languages, preserves the extension ID and does not 
     assert.equal(icon.readUInt32BE(16), 128);
     assert.equal(icon.readUInt32BE(20), 128);
     assert.deepEqual(icon, fs.readFileSync(path.join(root, 'media/icon.png')));
+    const activityBar = manifest.contributes.viewsContainers.activitybar.find(view => view.id === 'quickCmd');
+    assert.equal(activityBar.icon, 'media/activitybar.svg');
+    assert.deepEqual(fs.readFileSync(path.join(stage, activityBar.icon)),
+      fs.readFileSync(path.join(root, activityBar.icon)));
     assert.doesNotThrow(() => validateCategories(manifest.categories));
     assert.equal(manifest.devDependencies, undefined);
     assert.equal(en['quickCmd.commands'], 'Groups');

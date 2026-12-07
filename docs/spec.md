@@ -30,7 +30,7 @@
 | FR-16 | 分组视觉   | 分组和命令同色，不显示命令数量；默认字体跟随 VS Code 界面，命令比宿主小 1px、分组比命令大 2px；分组展开时在折叠箭头下方显示缩进竖线；行尾只保留编辑/运行按需显示，删除走右键菜单；窄栏文本省略不挤掉行尾按钮                                    |
 | FR-18 | 可选命令预设 | 仓库的 `presets/` 提供完整与 Git 专用两类 JSON，均有中英文版本；通过现有模型校验、ID 唯一、单步骤、所有修改远端或工作区状态的关键命令开启确认；首次无 JSON 时自动加载完整预设，其他预设由用户手动导入，原有整份替换语义不变，不自动执行，不增加项目级配置 |
 | FR-19 | 单包发行及 Marketplace | GitHub Release 和 VS Code Marketplace 使用同一个 VSIX：`quick-cmd-v<version>.vsix`；内含英文默认及简体中文 NLS 资源、预设 JSON；不再构建固定中英文包；需要发布者授权才能上传 Marketplace |
-| FR-21 | Marketplace 图标 | 顶层 manifest 配置 `icon: media/icon.png`；该图片必须为实际 128×128 PNG；构建和 VSIX 解包测试验证图片存在、尺寸和字节一致；原活动栏 SVG 不变 |
+| FR-21 | 品牌图标 | 顶层 manifest 配置 `icon: media/icon.png`；该图片必须为实际 128×128 PNG；活动栏引用同形的 24×24 单色 SVG，颜色随宿主主题；构建和 VSIX 解包验证两种图标的路径与源文件一致，并检查 PNG 尺寸 |
 | FR-20 | Marketplace 分类合法性 | `package.json` 的 `categories` 只能使用 VS Code 官方支持的分类；当前工具类插件使用 `Other`，构建和测试时检查，阻止无效分类进入 VSIX |
 | FR-22 | Marketplace 自动发布授权 | 仅在 main 和明确开启的 Actions 变量下自动上传唯一 VSIX；优先使用加密 Secret `VSCE_PAT`，未设置则使用 OIDC，严禁在仓库或日志中输出密钥；发布失败不伪称成功 |
 | FR-23 | 面向用户的 README | 中英文 README 作为 GitHub 和 Marketplace 的公开介绍，仅包含安装、使用说明、配置示例、预设和协议；不展示开发验证命令、构建/CI 或 PAT/OIDC/Secrets 等维护者发布流程，这些保留在既有设计文档与工作流中 |

@@ -20,7 +20,7 @@
 | `ui-preview/list.html` | 分组列表视图（`quickCmd.commands`） | `?theme=light\|dark&fixture=list` |
 | `ui-preview/editor.html` | 命令编辑视图（`quickCmd.editor`） | `?theme=light\|dark&fixture=editor\|editorEmpty` |
 
-`index.html` 的窗口外壳只是示意，用于还原 VS Code 中的观感：活动栏图标取自 `media/activitybar.svg`，视图**标题栏与右上角工具栏**按 `package.json` 的 `contributes.views` 与 `menus.view/title`（`navigation@0…8`）绘制——这两部分由 VS Code 外壳渲染，不在 webview 内，扩展代码无法生成。视图**主体**全部来自扩展代码。
+`index.html` 的窗口外壳只是示意，用于还原 VS Code 中的观感：活动栏使用 `media/activitybar.svg` 作为遮罩并随主题着色；Marketplace 彩色图标保留 [SVG 源稿](marketplace-icon.svg)，视图**标题栏与右上角工具栏**按 `package.json` 的 `contributes.views` 与 `menus.view/title`（`navigation@0…8`）绘制——这两部分由 VS Code 外壳渲染，不在 webview 内，扩展代码无法生成。视图**主体**全部来自扩展代码。
 
 ## 重新生成
 

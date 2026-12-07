@@ -2,6 +2,9 @@
 
 ## 未发布 / Unreleased
 
+- 更新 Marketplace 和 VS Code 活动栏的 Quick Cmd 图标，活动栏图标随主题着色。
+- Refreshes the Quick Cmd Marketplace and VS Code Activity Bar icons, with theme-aware coloring in the Activity Bar.
+
 - 精简列表工具栏和单步表单，统一侧栏与宽编辑器的保存、关闭和草稿交互，并区分保存与发送结果。
 - Simplifies the list toolbar and single-step editor, unifies save and close across surfaces, and distinguishes saving from sending.
 

@@ -29,6 +29,10 @@ with zipfile.ZipFile(artifact) as archive:
     assert icon[1:4] == b'PNG', 'Marketplace icon is not a PNG.'
     assert (int.from_bytes(icon[16:20], 'big'), int.from_bytes(icon[20:24], 'big')) == (128, 128)
     assert icon == (root / 'media/icon.png').read_bytes(), 'Packaged icon differs from source.'
+    activity_bar = manifest['contributes']['viewsContainers']['activitybar']
+    activity_icon = next(view['icon'] for view in activity_bar if view['id'] == 'quickCmd')
+    assert activity_icon == 'media/activitybar.svg', 'Missing Activity Bar icon declaration.'
+    assert archive.read('extension/' + activity_icon) == (root / activity_icon).read_bytes()
     assert english['quickCmd.commands'] == 'Groups'
     assert chinese['quickCmd.commands'] == '分组'
     assert set(english) == set(chinese), 'Missing translated manifest keys.'

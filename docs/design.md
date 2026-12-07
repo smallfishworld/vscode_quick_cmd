@@ -90,7 +90,7 @@
 2. 保持原始 `publisher`、`name`、`version`，不写入语言固定字段 `quickCmdBuildLanguage`。
 3. 同时放入英文默认 `package.nls.json` 与简体中文 `package.nls.zh-cn.json`。
 4. 调用锁定的 VSCE（Visual Studio Code Extensions 打包工具），只输出 `dist/quick-cmd-v<version>.vsix`，构建前清空旧 `dist/`，避免遗留文件上传。
-5. `scripts/verify-packages.py` 校验唯一 ZIP、版本、双语 NLS 资源、扩展标识、预设及运行时文件，检查扩展分类满足 Marketplace 官方枚举（当前仅 `Other`），并验证没有多余 VSIX 后生成仅一行的 `SHA256SUMS`。构建时也会提前检查分类，防止无效分类造成上传失败。扩展市场图标采用 `media/icon.png`（128×128 PNG），通过 `package.json` 顶层 `icon` 字段引用，与 `media/activitybar.svg` 独立；单包测试与解包测试校验 PNG 尺寸、路径及源文件一致。
+5. `scripts/verify-packages.py` 校验唯一 ZIP、版本、双语 NLS 资源、扩展标识、预设及运行时文件，检查扩展分类满足 Marketplace 官方枚举（当前仅 `Other`），并验证没有多余 VSIX 后生成仅一行的 `SHA256SUMS`。构建时也会提前检查分类，防止无效分类造成上传失败。扩展市场图标采用 `media/icon.png`（128×128 PNG），通过 `package.json` 顶层 `icon` 字段引用，与 `media/activitybar.svg` 共用终端提示符轮廓。活动栏使用 24×24 SVG，由宿主主题着色；Marketplace 的彩色矢量源稿保存在 `docs/ui-preview/marketplace-icon.svg`。单包测试与解包测试验证两种图标的引用与打包内容，PNG 另校验尺寸。
 
 单包使用现有扩展标识 `smallfishworld.vscode-quick-cmd`，持久化数据由独立 JSON 保存；不会主动执行或删除已保存命令。
 
