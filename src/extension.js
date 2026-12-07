@@ -57,7 +57,7 @@ function activate(context) {
   context.subscriptions.push(provider, runner);
   if (runner.onDidChangeStatus) {
     context.subscriptions.push(
-      runner.onDidChangeStatus(() => provider.refresh()),
+      runner.onDidChangeStatus(() => provider.refreshStatus()),
     );
   }
 
@@ -167,7 +167,6 @@ function activate(context) {
       }
     }
     runner.run(scope, cmd, { steps: resolvedSteps, context: ctx });
-    provider.refresh();
   }
 
   async function commandFromNode(node) {
@@ -453,16 +452,9 @@ function activate(context) {
   });
   // Populate initial defaults only when no saved global commands exist.
   // All reads wait for initialization, preventing empty initial views.
-  void initialConfig
-    .then((created) => {
-      if (created) {
-        return provider.refresh();
-      }
-      return undefined;
-    })
-    .catch((error) => {
-      void vscode.window.showErrorMessage(`Quick Cmd: ${errorText(error)}`);
-    });
+  void initialConfig.catch((error) => {
+    void vscode.window.showErrorMessage(`Quick Cmd: ${errorText(error)}`);
+  });
   if (vscode.workspace.onDidChangeConfiguration) {
     context.subscriptions.push(
       vscode.workspace.onDidChangeConfiguration((event) => {

@@ -186,3 +186,73 @@ test('native context actions validate current target, session and per-kind actio
     'resolving a right-click target never executes',
   );
 });
+
+test('ready reuses the read started before webview HTML is assigned', async () => {
+  const f = fixture();
+  f.provider.context = { extensionUri: '', extensionPath: require('node:path').join(__dirname, '..') };
+  f.provider.vscode.Uri = { joinPath: (...parts) => parts.join('/') };
+  let receive, reads = 0, html = '';
+  const read = f.store.read;
+  f.store.read = (...args) => { reads++; return read(...args); };
+  f.provider.resolveWebviewView({ webview: {
+    cspSource: 'test', asWebviewUri: uri => uri,
+    onDidReceiveMessage: fn => { receive = fn; return { dispose() {} }; },
+    postMessage: async packet => f.packets.push(packet),
+    set html(value) { assert.equal(reads, 1); html = value; },
+  } });
+  assert.match(html, /list-client\.js/);
+  assert.equal(f.packets.length, 0);
+  await receive({ type: 'ready' });
+  assert.equal(reads, 1);
+  assert.equal(f.packets[0].groups[0].commands[0].title, 'A');
+});
+
+test('terminal bursts send only changed rows and selection does not read storage', async () => {
+  const f = fixture();
+  let status, reads = 0, selected;
+  const read = f.store.read;
+  f.store.read = (...args) => { reads++; return read(...args); };
+  f.provider.runner.status = (_, cmd) => cmd.id === f.a.id ? status : undefined;
+  f.provider.onSelection = node => { selected = node; };
+  await f.provider.refresh();
+  assert.equal(reads, 1);
+  assert.equal(Object.hasOwn(f.packets[0], 'statusRows'), false);
+  await f.provider.handleMessage({
+    type: 'select', token: 'session', kind: 'command',
+    groupId: f.group.id, commandId: f.a.id, command: 'injected',
+  });
+  assert.deepEqual(selected, {
+    kind: 'command', scope: f.scope, groupId: f.group.id, commandId: f.a.id,
+  });
+  status = { monitored: true, busy: true };
+  f.provider.refreshStatus();
+  f.provider.refreshStatus();
+  await Promise.resolve();
+  assert.equal(f.packets.length, 2);
+  assert.equal(f.packets[1].type, 'status');
+  assert.deepEqual(f.packets[1].changes.map(row => [row.id, row.icon]), [[f.a.id, 'loading']]);
+  f.provider.refreshStatus();
+  await Promise.resolve();
+  assert.equal(f.packets.length, 2);
+  status = { monitored: true, exitCode: 1 };
+  f.provider.refreshStatus();
+  await Promise.resolve();
+  assert.equal(f.packets.at(-1).changes[0].icon, 'error');
+  assert.equal(reads, 1);
+});
+
+test('a hidden list retains its previous status until it can post again', async () => {
+  const f = fixture();
+  let status;
+  f.provider.runner.status = (_, cmd) => cmd.id === f.a.id ? status : undefined;
+  await f.provider.refresh();
+  f.provider.view.visible = false;
+  status = { monitored: true, busy: true };
+  f.provider.refreshStatus();
+  await Promise.resolve();
+  assert.equal(f.packets.length, 1);
+  f.provider.view.visible = true;
+  f.provider.refreshStatus();
+  await Promise.resolve();
+  assert.equal(f.packets.at(-1).changes[0].running, true);
+});

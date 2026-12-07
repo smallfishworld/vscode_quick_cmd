@@ -187,3 +187,20 @@ test('coordination rescans a disappearing choosing marker and never overwrites p
   await store.update(store.scopes()[0], cfg => addGroup(cfg, 'Safe'));
   assert.equal(publications, 2);
 });
+
+test('reads overlapping activation share one lock and receive independent snapshots', async () => {
+  const { store, storage } = fixture();
+  storage.writeConfig({ version: 1, groups: [] });
+  const exclusive = store.exclusive.bind(store);
+  let locks = 0;
+  store.exclusive = job => { locks++; return exclusive(job); };
+  const init = store.initializeDefaults('en');
+  const [a, b] = await Promise.all([store.read(), store.read()]);
+  assert.equal(await init, false);
+  assert.equal(locks, 1);
+  addGroup(a, 'Not persisted');
+  assert.equal(b.groups.length, 0);
+  storage.writeConfig({ version: 1, groups: a.groups });
+  assert.equal((await store.read()).groups[0].title, 'Not persisted');
+  assert.equal(locks, 2);
+});

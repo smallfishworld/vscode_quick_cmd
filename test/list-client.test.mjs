@@ -273,3 +273,32 @@ test('right-click leaves the native menu event intact and exposes only row ident
     await f.close();
   }
 });
+
+test('status and collapse update existing DOM and leave focused action intact', async () => {
+  const f = fixture();
+  try {
+    const doc = f.w.document;
+    const row = doc.querySelector('.command-row');
+    const other = doc.querySelectorAll('.command-row')[1];
+    const action = row.querySelector('.edit-button');
+    action.focus();
+    const packet = { type: 'status', token: 'session', changes: [
+      { id: 'a', icon: 'loading', running: true, tooltip: 'Running' },
+    ] };
+    f.send({ ...packet, token: 'old' });
+    assert.equal(row.title, 'make');
+    f.send(packet);
+    assert.equal(row.title, 'Running');
+    assert.equal(row.firstElementChild.classList.contains('spin'), true);
+    assert.equal(other.title, 'echo b');
+    assert.equal(doc.activeElement, action);
+    const group = doc.querySelector('.group-row');
+    group.click();
+    group.click();
+    assert.equal(doc.querySelector('.command-row'), row);
+    assert.equal(doc.querySelectorAll('.command-row')[1], other);
+    assert.equal(doc.querySelector('[role=group]').hidden, false);
+  } finally {
+    await f.close();
+  }
+});

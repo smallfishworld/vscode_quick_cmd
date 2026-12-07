@@ -19,6 +19,9 @@ class CommandListProvider {
   }
   resolveWebviewView(view) {
     this.view = view;
+    this.statusRows = undefined;
+    this.needsRefresh = false;
+    const generation = ++this.generation;
     this.token = randomUUID();
     const webview = view.webview;
     const media = this.vscode.Uri.joinPath(this.context.extensionUri, 'media');
@@ -37,7 +40,7 @@ class CommandListProvider {
     };
     this.disposables.push(
       webview.onDidReceiveMessage((message) =>
-        this.handleMessage(message).catch((error) => {
+        this.view === view && this.handleMessage(message).catch((error) => {
           if (this.view === view) {
             void webview.postMessage({
               type: 'error',
@@ -66,12 +69,22 @@ class CommandListProvider {
     for (const [key, value] of Object.entries(values)) {
       html = html.replaceAll('{{' + key + '}}', String(value));
     }
+    // Start the data read before the webview loads its resources and posts ready.
+    const result = this.model().then(model => ({ model }), error => ({ error }));
+    this.prefetch = { generation, result };
     webview.html = html;
+    if (view.onDidChangeVisibility) {
+      this.disposables.push(view.onDidChangeVisibility(() => {
+        if (this.view !== view || !view.visible) return;
+        if (this.needsRefresh) void this.refresh();
+        else this.refreshStatus();
+      }));
+    }
     if (view.onDidDispose) {
       this.disposables.push(
         view.onDidDispose(() => {
           if (this.view === view) {
-            this.view = undefined;
+            this.view = this.prefetch = this.statusRows = undefined;
             this.generation++;
           }
         }),
@@ -81,25 +94,57 @@ class CommandListProvider {
   scope() {
     return this.store.scopes()[0];
   }
-  async node(message) {
+  identity(message) {
     const scope = this.scope();
-    const cfg = await this.store.read(scope);
     if (
       !message ||
       !['command', 'group'].includes(message.kind) ||
-      typeof message.groupId !== 'string'
+      typeof message.groupId !== 'string' ||
+      (message.kind === 'command' && typeof message.commandId !== 'string')
     ) {
       throw new Error('Invalid list request.');
-    }
-    const group = requireGroup(cfg, message.groupId);
-    if (message.kind === 'command') {
-      requireCommand(cfg, group.id, message.commandId);
     }
     return {
       kind: message.kind,
       scope,
-      groupId: group.id,
+      groupId: message.groupId,
       ...(message.kind === 'command' ? { commandId: message.commandId } : {}),
+    };
+  }
+  async node(message) {
+    const node = this.identity(message);
+    const cfg = await this.store.read(node.scope);
+    const group = requireGroup(cfg, node.groupId);
+    if (node.kind === 'command') requireCommand(cfg, group.id, node.commandId);
+    return node;
+  }
+  commandStatus(scope, command, tooltipBefore, tooltipAfter, previous) {
+    const status = this.runner?.status(scope, command);
+    const running = !!(status?.monitored && status.busy);
+    const failed = !!(status?.monitored && !status.busy &&
+      status.exitCode !== undefined && status.exitCode !== 0);
+    const statusText = status
+      ? running
+        ? t('Running')
+        : status.monitored
+          ? status.exitCode === 0
+            ? t('Succeeded')
+            : status.exitCode === undefined
+              ? t('Ended · status unknown')
+              : t('Failed · exit code {0}', status.exitCode)
+          : status.staged
+            ? t('Sent without trailing Enter')
+            : t('Sent · status unknown')
+      : '';
+    const icon = running ? 'loading' : failed ? 'error' : command.icon || 'terminal';
+    if (previous?.status === statusText && previous.icon === icon && previous.running === running) {
+      return previous;
+    }
+    return {
+      icon,
+      running,
+      status: statusText,
+      tooltip: [tooltipBefore, statusText, tooltipAfter].filter(Boolean).join('\n'),
     };
   }
   async model() {
@@ -114,94 +159,105 @@ class CommandListProvider {
       Number.isFinite(requested) && requested > 0
         ? Math.max(10, Math.min(18, requested))
         : 0;
-    return {
-      groups: cfg.groups.map((group) => ({
-        id: group.id,
-        title: group.title,
-        commands: group.commands.map((cmd) => {
-          const steps = commandSteps(cmd);
-          const status = this.runner?.status(scope, cmd);
-          const running = !!(status?.monitored && status.busy);
-          const failed = !!(
-            status?.monitored &&
-            !status.busy &&
-            status.exitCode !== undefined &&
-            status.exitCode !== 0
-          );
-          const statusText = status
-            ? running
-              ? t('Running')
-              : status.monitored
-                ? status.exitCode === 0
-                  ? t('Succeeded')
-                  : status.exitCode === undefined
-                    ? t('Ended · status unknown')
-                    : t('Failed · exit code {0}', status.exitCode)
-                : status.staged
-                  ? t('Sent without trailing Enter')
-                  : t('Sent · status unknown')
-            : '';
-          return {
-            id: cmd.id,
-            title: cmd.title,
-            icon: running
-              ? 'loading'
-              : failed
-                ? 'error'
-                : cmd.icon || 'terminal',
-            running,
-            preview: steps
-              .map((step) => step.command)
-              .join(' ; ')
-              .replace(/\s+/g, ' ')
-              .trim(),
-            status: statusText,
-            tooltip: [
-              cmd.description,
-              statusText,
-              ...steps.map(
-                (step, index) =>
-                  `${index + 1}. ${step.command}${step.execute ? ' ↵' : ' (' + t('Sent without trailing Enter') + ')'}`,
-              ),
-              cmd.cwd ? t('Working directory') + ': ' + cmd.cwd : '',
-            ]
-              .filter(Boolean)
-              .join('\n'),
-          };
-        }),
-      })),
-      fontSize,
-    };
+    const statusRows = new Map();
+    const groups = cfg.groups.map(group => ({
+      id: group.id,
+      title: group.title,
+      commands: group.commands.map(cmd => {
+        const steps = commandSteps(cmd);
+        const tooltipAfter = [
+          ...steps.map((step, i) =>
+            `${i + 1}. ${step.command}${step.execute ? ' ↵' : ' (' + t('Sent without trailing Enter') + ')'}`,
+          ),
+          cmd.cwd ? t('Working directory') + ': ' + cmd.cwd : '',
+        ].filter(Boolean).join('\n');
+        const updateStatus = (previous) => this.commandStatus(scope, cmd, cmd.description, tooltipAfter, previous);
+        const state = updateStatus();
+        statusRows.set(cmd.id, { updateStatus, state });
+        return {
+          id: cmd.id,
+          title: cmd.title,
+          preview: steps.map(step => step.command).join(' ; ').replace(/\s+/g, ' ').trim(),
+          ...state,
+        };
+      }),
+    }));
+    return { groups, fontSize, statusRows };
   }
-  async refresh() {
+  async refresh(usePrefetch = false) {
+    const prefetched = usePrefetch && this.prefetch?.generation === this.generation
+      ? this.prefetch.result : undefined;
+    this.prefetch = undefined;
     const generation = ++this.generation;
-    if (!this.view) {
+    const view = this.view;
+    if (!view) return;
+    if (view.visible === false) {
+      this.needsRefresh = true;
       return;
     }
+    this.needsRefresh = false;
     try {
-      const model = await this.model();
+      let result;
+      if (prefetched) {
+        const loaded = await prefetched;
+        if ('error' in loaded) throw loaded.error;
+        result = loaded.model;
+      } else {
+        result = await this.model();
+      }
       if (generation === this.generation && this.view) {
-        await this.view.webview.postMessage({
-          type: 'model',
-          token: this.token,
-          ...model,
-        });
+        const { statusRows, ...model } = result;
+        this.statusRows = statusRows;
+        // Status can change while the prefetched snapshot waits for ready.
+        if (prefetched && statusRows) {
+          for (const group of model.groups) {
+            for (const cmd of group.commands) {
+              const row = statusRows.get(cmd.id);
+              Object.assign(cmd, row.state = row.updateStatus(row.state));
+            }
+          }
+        }
+        const sent = await view.webview.postMessage({ type: 'model', token: this.token, ...model });
+        if (sent === false && generation === this.generation) this.needsRefresh = true;
       }
     } catch (error) {
       if (generation === this.generation) {
-        await this.view?.webview.postMessage({
-          type: 'error',
-          message: errorText(error),
-        });
+        await this.view?.webview.postMessage({ type: 'error', message: errorText(error) });
       }
     }
+  }
+  refreshStatus() {
+    if (this.statusQueued || !this.statusRows || !this.view) return;
+    this.statusQueued = true;
+    queueMicrotask(() => {
+      this.statusQueued = false;
+      const view = this.view;
+      if (!this.statusRows || !view || view.visible === false || this.needsRefresh) return;
+      const generation = this.generation;
+      const changes = [];
+      for (const [id, row] of this.statusRows) {
+        const next = row.updateStatus(row.state);
+        if (next !== row.state) {
+          row.state = next;
+          changes.push({ id, ...next });
+        }
+      }
+      if (changes.length) {
+        const missed = () => {
+          if (generation === this.generation) this.needsRefresh = true;
+        };
+        void Promise.resolve(view.webview.postMessage({
+          type: 'status', token: this.token, changes,
+        })).then(sent => { if (sent === false) missed(); }, missed);
+      }
+    });
   }
   collapseAll() {
     return this.view?.webview.postMessage({ type: 'collapseAll' });
   }
   async handleMessage(message) {
     if (message?.type === 'ready') {
-      await this.refresh();
+      await this.refresh(true);
       return;
     }
     if (!this.view || message?.token !== this.token) {
@@ -219,11 +275,12 @@ class CommandListProvider {
       await this.drop(message.source, message.target);
       return;
     }
-    const node = await this.node(message);
-    this.onSelection(node);
     if (message.type === 'select') {
+      this.onSelection(this.identity(message));
       return;
     }
+    const node = await this.node(message);
+    this.onSelection(node);
     const actions = {
       run: 'quickCmd.run',
       edit: 'quickCmd.editCommand',
@@ -322,7 +379,7 @@ class CommandListProvider {
     for (const disposable of this.disposables) {
       disposable.dispose();
     }
-    this.view = undefined;
+    this.view = this.prefetch = this.statusRows = undefined;
     this.generation++;
   }
 }
