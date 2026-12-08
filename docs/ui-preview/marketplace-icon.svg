@@ -2,8 +2,10 @@
   <title>Quick Cmd</title>
   <rect width="128" height="128" rx="30" fill="#14262D"/>
   <rect x="1" y="1" width="126" height="126" rx="29" fill="none" stroke="#3E5658" stroke-width="2"/>
-  <g fill="none" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" transform="translate(15.82 14.72) scale(4 4)">
-    <path d="M11.3 19H5.5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v1.5M6.3 8.5l3.4 2.8-3.4 2.8" stroke="#F5F6F3"/>
-    <path d="m18.3 8.1-5.6 6.8h3.9l-.9 5.8 5.9-7.4h-4l.7-5.2Z" stroke="#71E2B8"/>
+  <g transform="translate(13 17) scale(3.9)">
+    <g transform="translate(-3.5 0)">
+      <path d="M10.4 5.6a1.5 1.5 0 0 0-2.12 2.12L12.56 12l-4.28 4.28a1.5 1.5 0 1 0 2.12 2.12l5.34-5.34a1.5 1.5 0 0 0 0-2.12Z" fill="#F5F6F3"/>
+      <path d="m20.55 11.9-6.35 4.5h3l-1.95 3.85 7.1-5.15h-3.4Z" fill="#71E2B8" stroke="#71E2B8" stroke-width=".55" stroke-linejoin="round"/>
+    </g>
   </g>
 </svg>
