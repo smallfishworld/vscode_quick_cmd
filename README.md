@@ -8,7 +8,7 @@ Save, organize and edit terminal commands in the VS Code sidebar. All commands a
 
 Requires **VS Code 1.93+**. Download a `.vsix` from [Releases](https://github.com/smallfishworld/vscode_quick_cmd/releases) and choose **Install from VSIX** in the Extensions view. Pull request checks also produce a VSIX artifact.
 
-1. Open **Quick Cmd** in the Activity Bar (look for the terminal prompt icon).
+1. Open **Quick Cmd** in the Activity Bar (look for the terminal icon with a lightning bolt).
 2. Choose **New Command** to enter the editor directly, then pick the target group from the dropdown in the editor header — the same window used for editing. The plus button beside a group starts the new command in that group.
 3. The editor starts hidden and appears when creating or editing a command. Fill in the name, command text, working directory and terminal usage, then save.
 4. **Click a command to send using its saved Enter option. Hover a command to reveal Edit and Run at its far right; right-click a command to delete it from the native context menu, which still asks for confirmation. Edit opens the form without sending. Keyboard focus also reveals the actions.** Use **Save and close** or **Close editor** in the form footer to return to the command list.
