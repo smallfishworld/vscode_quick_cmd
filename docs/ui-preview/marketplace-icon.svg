@@ -1,11 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <title>Quick Cmd</title>
-  <rect width="128" height="128" rx="30" fill="#14262D"/>
-  <rect x="1" y="1" width="126" height="126" rx="29" fill="none" stroke="#3E5658" stroke-width="2"/>
-  <g transform="translate(13 17) scale(3.9)">
-    <g transform="translate(-3.5 0)">
-      <path d="M10.4 5.6a1.5 1.5 0 0 0-2.12 2.12L12.56 12l-4.28 4.28a1.5 1.5 0 1 0 2.12 2.12l5.34-5.34a1.5 1.5 0 0 0 0-2.12Z" fill="#F5F6F3"/>
-      <path d="m20.55 11.9-6.35 4.5h3l-1.95 3.85 7.1-5.15h-3.4Z" fill="#71E2B8" stroke="#71E2B8" stroke-width=".55" stroke-linejoin="round"/>
-    </g>
-  </g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><title>Quick Cmd</title><rect width="128" height="128" rx="30" fill="#14262D"/><rect x="1" y="1" width="126" height="126" rx="29" fill="none" stroke="#3E5658" stroke-width="2"/><g transform="translate(13 17) scale(3.9)"><g transform="translate(-3.5 0)"><path transform="translate(.25641 -.76923)" d="M16.53 16h5.17a1.4 1.4 0 0 1 0 2.8h-7.97Z" fill="#71E2B8"/></g></g><path transform="translate(12.37 1) scale(.82 1)" d="M54 38 29 65h15l-8 23 28-30H49Z" fill="#F5F6F3" stroke="#F5F6F3" stroke-width="4.2" stroke-linejoin="round"/></svg>
