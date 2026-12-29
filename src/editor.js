@@ -1,7 +1,5 @@
 'use strict';
-const path = require('node:path');
-const fs = require('node:fs');
-const { randomBytes, randomUUID } = require('node:crypto');
+const { randomUUID } = require('node:crypto');
 const {
   addCommand,
   requireGroup,
@@ -9,6 +7,7 @@ const {
   findCommand,
 } = require('./model');
 const { t, errorText, resolveLocale } = require('./i18n');
+const { webviewDocument } = require('./assets');
 const DRAFT_KEY = 'quickCmd.editorDraft.v1';
 
 /** One editing session shared by the sidebar and wide editor. Drafts never execute. */
@@ -25,6 +24,8 @@ class CommandEditorProvider {
     this.disposables = [];
     this.openQueue = Promise.resolve();
     this.persistQueue = Promise.resolve();
+    this.persistTask = undefined;
+    this.draftPending = false;
     const draft = context.workspaceState?.get(DRAFT_KEY);
     if (draft?.selection && draft?.raw && draft?.token) {
       this.selection = draft.selection;
@@ -32,47 +33,14 @@ class CommandEditorProvider {
     }
   }
   html(webview) {
-    const media = this.vscode.Uri.joinPath(this.context.extensionUri, 'media');
-    const packaged = fs.existsSync(
-      path.join(this.context.extensionPath, 'media', 'codicons', 'codicon.css'),
-    );
-    const icons = this.vscode.Uri.joinPath(
-      this.context.extensionUri,
-      ...(packaged
-        ? ['media', 'codicons']
-        : ['node_modules', '@vscode', 'codicons', 'dist']),
-    );
-    webview.options = {
-      enableScripts: true,
-      localResourceRoots: [media, icons],
-    };
-    let html = fs.readFileSync(
-      path.join(this.context.extensionPath, 'media', 'editor.html'),
-      'utf8',
-    );
-    const values = {
-      cspSource: webview.cspSource,
-      nonce: randomBytes(16).toString('base64'),
-      iconsUri: String(
-        webview.asWebviewUri(this.vscode.Uri.joinPath(icons, 'codicon.css')),
-      ),
+    return webviewDocument(this.vscode, this.context, webview, {
+      template: 'editor.html',
+      css: 'editor.css',
+      js: 'editor-client.js',
       language: /^zh\b/i.test(resolveLocale(this.vscode.env?.language))
         ? 'zh-CN'
         : 'en',
-    };
-    for (const [key, file] of [
-      ['cssUri', 'editor.css'],
-      ['jsUri', 'editor-client.js'],
-      ['i18nUri', 'i18n.js'],
-    ]) {
-      values[key] = String(
-        webview.asWebviewUri(this.vscode.Uri.joinPath(media, file)),
-      );
-    }
-    for (const [key, value] of Object.entries(values)) {
-      html = html.replaceAll('{{' + key + '}}', value);
-    }
-    return html;
+    });
   }
   attach(surface) {
     const webview = surface.webview;
@@ -269,12 +237,29 @@ class CommandEditorProvider {
     );
   }
   persist() {
-    const snapshot = this.session
-      ? structuredClone({ ...this.session, selection: this.selection })
-      : undefined;
-    this.persistQueue = this.persistQueue
+    this.draftPending = true;
+    if (this.persistTask) {
+      return;
+    }
+    this.persistTask = this.persistQueue
       .catch(() => {})
-      .then(() => this.context.workspaceState?.update(DRAFT_KEY, snapshot));
+      .then(async () => {
+        // A burst of draft edits collapses into one storage write that holds
+        // the newest state; only the last of a burst needs to reach disk.
+        try {
+          while (this.draftPending) {
+            this.draftPending = false;
+            const snapshot = this.session
+              ? structuredClone({ ...this.session, selection: this.selection })
+              : undefined;
+            await this.context.workspaceState?.update(DRAFT_KEY, snapshot);
+          }
+        } finally {
+          // A failed write must not block later drafts from being persisted.
+          this.persistTask = undefined;
+        }
+      });
+    this.persistQueue = this.persistTask;
   }
   open(scope, groupId, commandId, focus = true, force = false) {
     const job = this.openQueue

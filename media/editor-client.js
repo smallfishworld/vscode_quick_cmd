@@ -92,15 +92,15 @@ function raw() {
     ...(pendingEnvRows ? { envRows: pendingEnvRows } : {}),
   };
 }
-function dirty() {
+function dirty(fields = raw()) {
   return (
     baseline &&
-    (JSON.stringify(raw()) !== JSON.stringify(baseline) ||
+    (JSON.stringify(fields) !== JSON.stringify(baseline) ||
       byId('group').value !== baselineGroupId)
   );
 }
-function setState(success = false) {
-  const changed = dirty();
+function setState(success = false, fields) {
+  const changed = dirty(fields);
   const state = byId('saveState');
   state.className =
     'save-state' + (changed ? ' dirty' : success ? ' success' : '');
@@ -146,9 +146,10 @@ function setState(success = false) {
 function changed() {
   if (applying || !token || readOnly) return;
   clearTimeout(savedTimer);
-  setState();
-  byId('error').hidden = true;
+  // One read of the form serves the state check, the backup and the draft.
   const fields = raw();
+  setState(false, fields);
+  byId('error').hidden = true;
   vscode.setState({ token, raw: fields, baseline, revision });
   vscode.postMessage({
     type: 'draft',

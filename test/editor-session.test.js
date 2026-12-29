@@ -423,3 +423,50 @@ test('footer close actions cannot close a newer editing session', async () => {
   assert.equal(await f.editor.saveAndClose(stale), false);
   assert.equal(f.editor.selection.commandId, f.b.id);
 });
+
+test('a burst of draft saves collapses into one storage write holding the latest state', async () => {
+  const f = fixture();
+  let writes = 0;
+  const update = f.context.workspaceState.update;
+  f.context.workspaceState.update = async (key, value) => {
+    writes++;
+    await update(key, value);
+  };
+  await f.editor.open(f.scope, f.group.id, f.a.id);
+  await f.editor.persistQueue;
+  const baseline = writes;
+  for (const title of ['a', 'ab', 'abc', 'abcd']) {
+    f.editor.session.raw.title = title;
+    f.editor.persist();
+  }
+  await f.editor.persistQueue;
+  assert.equal(writes - baseline, 1, 'four rapid drafts reach storage once');
+  assert.equal(f.state.get('quickCmd.editorDraft.v1').raw.title, 'abcd');
+  // Edits arriving while a write is in flight are not lost either.
+  f.editor.session.raw.title = 'later';
+  f.editor.persist();
+  f.editor.session.raw.title = 'latest';
+  f.editor.persist();
+  await f.editor.persistQueue;
+  assert.equal(f.state.get('quickCmd.editorDraft.v1').raw.title, 'latest');
+});
+
+test('a failed draft write does not block later drafts from being persisted', async () => {
+  const f = fixture();
+  let fail = true;
+  const update = f.context.workspaceState.update;
+  f.context.workspaceState.update = async (key, value) => {
+    if (fail) {
+      throw new Error('storage unavailable');
+    }
+    return update(key, value);
+  };
+  f.editor.selection = { scopeId: f.scope.id, groupId: f.group.id };
+  f.editor.session = { token: 't', revision: 0, raw: { title: 'kept' }, baseline: {} };
+  f.editor.persist();
+  await assert.rejects(f.editor.persistQueue, /storage unavailable/);
+  fail = false;
+  f.editor.persist();
+  await f.editor.persistQueue;
+  assert.equal(f.state.get('quickCmd.editorDraft.v1').raw.title, 'kept');
+});

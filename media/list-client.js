@@ -330,7 +330,16 @@ for (const element of document.querySelectorAll('[data-i18n]')) {
   element.textContent = t(element.dataset.i18n);
 }
 $('newGroup').addEventListener('click', () => send('newGroup'));
-window.addEventListener('scroll', persist);
+// Scroll fires every frame; persisting state on each one serializes and crosses
+// the bridge far more often than restoring the position could ever need.
+let scrollTimer;
+window.addEventListener('scroll', () => {
+  if (scrollTimer) return;
+  scrollTimer = setTimeout(() => {
+    scrollTimer = undefined;
+    persist();
+  }, 150);
+}, { passive: true });
 window.addEventListener('message', (event) => {
   const data = event.data;
   if (!data || typeof data !== 'object') {

@@ -186,3 +186,24 @@ test('native context actions validate current target, session and per-kind actio
     'resolving a right-click target never executes',
   );
 });
+
+test('an unchanged model is not re-sent, but a reloaded webview always gets it', async () => {
+  const f = fixture();
+  await f.provider.refresh();
+  assert.equal(f.packets.length, 1, 'first render is delivered');
+  await f.provider.refresh();
+  await f.provider.refresh();
+  assert.equal(f.packets.length, 1, 'identical model skips the rebuild');
+  const status = f.provider.runner.status;
+  f.provider.runner.status = () => ({ monitored: true, busy: true });
+  await f.provider.refresh();
+  assert.equal(f.packets.length, 2, 'a status change is delivered');
+  assert.equal(f.packets[1].groups[0].commands[0].running, true);
+  f.provider.runner.status = status;
+  await f.provider.refresh();
+  assert.equal(f.packets.length, 3);
+  // A webview that reloads has an empty DOM even though the model is identical.
+  await f.provider.handleMessage({ type: 'ready' });
+  assert.equal(f.packets.length, 4, 'ready forces the initial model');
+  assert.equal(f.packets[3].groups[0].commands[0].running, false);
+});
