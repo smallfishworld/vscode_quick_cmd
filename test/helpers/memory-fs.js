@@ -9,14 +9,18 @@ const notFound = () => Object.assign(new Error('File not found'), { code: 'FileN
 function memoryFs(initial = new Map()) {
   const files = new Map(
     [...initial].map(([key, value]) => [key,
-      typeof value === 'string' ? new TextEncoder().encode(value) : Uint8Array.from(value)]),
-  );
+      typeof value === 'string' ? new TextEncoder().encode(value) : Uint8Array.from(value)]));
+  // Like the real API, every stat carries a modification time that moves on write.
+  const stamps = new Map();
+  let clock = 0;
+  const touch = (file) => stamps.set(file.fsPath, ++clock);
+  for (const key of files.keys()) stamps.set(key, ++clock);
   const options = { failRename: false, failWrite: false, failStat: false };
   const fs = {
     stat: async (file) => {
       if (options.failStat) { throw new Error('Cannot stat storage'); }
       if (!files.has(file.fsPath)) { throw notFound(); }
-      return { size: files.get(file.fsPath).length };
+      return { type: 1, mtime: stamps.get(file.fsPath), ctime: stamps.get(file.fsPath), size: files.get(file.fsPath).length };
     },
     createDirectory: async (directory) => {
       if (!directory.fsPath.startsWith(defaultRoot)) {
@@ -36,6 +40,7 @@ function memoryFs(initial = new Map()) {
         throw new Error('Attempted to write outside extension storage');
       }
       files.set(file.fsPath, Uint8Array.from(bytes));
+      touch(file);
     },
     rename: async (from, to, opts = {}) => {
       if (options.failRename) { throw new Error('Cannot rename storage'); }
@@ -43,9 +48,12 @@ function memoryFs(initial = new Map()) {
       if (files.has(to.fsPath) && !opts.overwrite) { throw new Error('File already exists'); }
       files.set(to.fsPath, files.get(from.fsPath));
       files.delete(from.fsPath);
+      stamps.delete(from.fsPath);
+      touch(to);
     },
     delete: async (file) => {
       if (!files.delete(file.fsPath)) { throw notFound(); }
+      stamps.delete(file.fsPath);
     },
   };
   return {
@@ -57,10 +65,11 @@ function memoryFs(initial = new Map()) {
       joinPath: (root, ...parts) => uri(path.join(root.fsPath, ...parts)),
     },
     readConfig: () => JSON.parse(new TextDecoder().decode(files.get(path.join(defaultRoot, 'config.json')))),
-    writeConfig: (data) => files.set(
-      path.join(defaultRoot, 'config.json'),
-      new TextEncoder().encode(JSON.stringify(data)),
-    ),
+    writeConfig: (data) => {
+      const file = uri(path.join(defaultRoot, 'config.json'));
+      files.set(file.fsPath, new TextEncoder().encode(JSON.stringify(data)));
+      touch(file);
+    },
   };
 }
 

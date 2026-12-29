@@ -1,8 +1,7 @@
 'use strict';
-const fs = require('node:fs');
-const path = require('node:path');
 const { randomUUID } = require('node:crypto');
 const { t, errorText, resolveLocale } = require('./i18n');
+const { webviewDocument } = require('./assets');
 const {
   commandSteps,
   requireGroup,
@@ -16,25 +15,19 @@ class CommandListProvider {
     Object.assign(this, { vscode, context, store, runner, onSelection });
     this.disposables = [];
     this.generation = 0;
+    this.lastModel = undefined;
   }
   resolveWebviewView(view) {
     this.view = view;
     this.token = randomUUID();
+    this.lastModel = undefined;
     const webview = view.webview;
-    const media = this.vscode.Uri.joinPath(this.context.extensionUri, 'media');
-    const packaged = fs.existsSync(
-      path.join(this.context.extensionPath, 'media', 'codicons', 'codicon.css'),
-    );
-    const icons = this.vscode.Uri.joinPath(
-      this.context.extensionUri,
-      ...(packaged
-        ? ['media', 'codicons']
-        : ['node_modules', '@vscode', 'codicons', 'dist']),
-    );
-    webview.options = {
-      enableScripts: true,
-      localResourceRoots: [media, icons],
-    };
+    webview.html = webviewDocument(this.vscode, this.context, webview, {
+      template: 'list.html',
+      css: 'list.css',
+      js: 'list-client.js',
+      language: resolveLocale(this.vscode.env?.language),
+    });
     this.disposables.push(
       webview.onDidReceiveMessage((message) =>
         this.handleMessage(message).catch((error) => {
@@ -47,26 +40,6 @@ class CommandListProvider {
         }),
       ),
     );
-    let html = fs.readFileSync(
-      path.join(this.context.extensionPath, 'media', 'list.html'),
-      'utf8',
-    );
-    const values = {
-      language: resolveLocale(this.vscode.env?.language),
-      cspSource: webview.cspSource,
-      cssUri: webview.asWebviewUri(this.vscode.Uri.joinPath(media, 'list.css')),
-      iconsUri: webview.asWebviewUri(
-        this.vscode.Uri.joinPath(icons, 'codicon.css'),
-      ),
-      jsUri: webview.asWebviewUri(
-        this.vscode.Uri.joinPath(media, 'list-client.js'),
-      ),
-      i18nUri: webview.asWebviewUri(this.vscode.Uri.joinPath(media, 'i18n.js')),
-    };
-    for (const [key, value] of Object.entries(values)) {
-      html = html.replaceAll('{{' + key + '}}', String(value));
-    }
-    webview.html = html;
     if (view.onDidDispose) {
       this.disposables.push(
         view.onDidDispose(() => {
@@ -173,7 +146,7 @@ class CommandListProvider {
       fontSize,
     };
   }
-  async refresh() {
+  async refresh(force = false) {
     const generation = ++this.generation;
     if (!this.view) {
       return;
@@ -181,11 +154,13 @@ class CommandListProvider {
     try {
       const model = await this.model();
       if (generation === this.generation && this.view) {
-        await this.view.webview.postMessage({
-          type: 'model',
-          token: this.token,
-          ...model,
-        });
+        const packet = { type: 'model', token: this.token, ...model };
+        // An unchanged model would only make the webview rebuild the same DOM.
+        const text = JSON.stringify(packet);
+        if (force || text !== this.lastModel) {
+          await this.view.webview.postMessage(packet);
+          this.lastModel = text;
+        }
       }
     } catch (error) {
       if (generation === this.generation) {
@@ -201,7 +176,8 @@ class CommandListProvider {
   }
   async handleMessage(message) {
     if (message?.type === 'ready') {
-      await this.refresh();
+      // A (re)loaded webview has no DOM yet, so its first model is always sent.
+      await this.refresh(true);
       return;
     }
     if (!this.view || message?.token !== this.token) {

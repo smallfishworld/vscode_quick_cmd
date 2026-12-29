@@ -187,3 +187,98 @@ test('coordination rescans a disappearing choosing marker and never overwrites p
   await store.update(store.scopes()[0], cfg => addGroup(cfg, 'Safe'));
   assert.equal(publications, 2);
 });
+
+// ---- Read cache: reads take no lock and re-read only when the file changes ----
+
+function counted(storage) {
+  const counts = { readFile: 0, stat: 0, write: 0, rename: 0, delete: 0, readDirectory: 0 };
+  for (const method of Object.keys(counts)) {
+    const original = storage.fs[method];
+    storage.fs[method] = async (...args) => { counts[method]++; return original(...args); };
+  }
+  return counts;
+}
+
+test('repeated reads touch the file once and take no lock', async () => {
+  const { store, storage } = fixture();
+  await store.initializeDefaults('en');
+  const counts = counted(storage);
+  const configs = await Promise.all(Array.from({ length: 25 }, () => store.read()));
+  // The seeding write already filled the cache: each read costs exactly one stat.
+  assert.equal(counts.readFile, 0);
+  assert.equal(counts.stat, 25);
+  // No coordination traffic: nothing is written, renamed, listed or deleted.
+  for (const key of ['write', 'rename', 'delete', 'readDirectory']) {
+    assert.equal(counts[key], 0, key);
+  }
+  // Each caller still receives an independent copy of the cached collection.
+  for (let i = 1; i < configs.length; i++) {
+    assert.deepEqual(configs[i], configs[0]);
+    assert.notEqual(configs[i], configs[0]);
+  }
+  assert.equal(configs[0].groups.length, 6);
+  configs[0].groups.length = 0;
+  assert.equal((await store.read()).groups.length, 6, 'mutating a copy leaves the cache intact');
+});
+
+test('a read after an update returns the saved data without re-reading the file', async () => {
+  const { store, storage } = fixture();
+  await store.initializeDefaults('en');
+  const counts = counted(storage);
+  await store.update(store.scopes()[0], cfg => addGroup(cfg, 'Mine'));
+  const readsAfterUpdate = counts.readFile;
+  assert.equal((await store.read()).groups.at(-1).title, 'Mine');
+  assert.equal(counts.readFile, readsAfterUpdate, 'served from the write that just completed');
+});
+
+test('a file replaced by another window is picked up by the next read', async () => {
+  const storage = memoryFs();
+  const here = fixture(storage).store;
+  const otherWindow = fixture(storage).store;
+  await here.initializeDefaults('en');
+  assert.equal((await here.read()).groups.length, 6);
+  await otherWindow.update(otherWindow.scopes()[0], cfg => addGroup(cfg, 'From other window'));
+  assert.equal((await here.read()).groups.at(-1).title, 'From other window');
+  // Same byte size, different content: only the timestamps can invalidate this.
+  const config = storage.readConfig();
+  storage.writeConfig({ ...config, groups: config.groups.map(group => ({ ...group, title: 'X'.repeat(group.title.length) })) });
+  assert.ok((await here.read()).groups.every(group => /^X+$/.test(group.title)));
+});
+
+test('a read waits for an in-flight update so callers observe their own write', async () => {
+  const { store } = fixture();
+  await store.initializeDefaults('en');
+  let inTransform, release;
+  const entered = new Promise(resolve => { inTransform = resolve; });
+  const writing = store.update(store.scopes()[0], async cfg => {
+    inTransform();
+    await new Promise(resolve => { release = resolve; });
+    addGroup(cfg, 'In flight');
+  });
+  await entered;
+  const reading = store.read();
+  release();
+  await Promise.all([writing, reading]);
+  assert.equal((await reading).groups.at(-1).title, 'In flight');
+});
+
+test('an existing collection activates without creating lock records', async () => {
+  const { store, storage } = fixture();
+  await store.initializeDefaults('en');
+  const restarted = fixture(storage).store;
+  const counts = counted(storage);
+  assert.equal(await restarted.initializeDefaults('zh-cn'), false);
+  assert.equal((await restarted.read()).groups[0].title, require('../presets/defaults.en.json').groups[0].title);
+  for (const key of ['write', 'rename', 'delete', 'readDirectory']) {
+    assert.equal(counts[key], 0, key);
+  }
+  assert.deepEqual([...storage.files.keys()], [storage.configPath]);
+});
+
+test('stat failures surface on reads instead of serving a stale cache', async () => {
+  const { store, storage } = fixture();
+  await store.initializeDefaults('en');
+  await store.read();
+  storage.options.failStat = true;
+  await assert.rejects(store.read(), /Cannot stat storage/);
+});
